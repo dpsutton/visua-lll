@@ -28,6 +28,13 @@ Keep your own output small and high-leverage: docs, specs, task briefs, reviews.
 - Profile from today's experiments (`~/projects/learn/local-inference-justification/FINDINGS.md`): fast (~170 tok/s hosted), sound design reasoning, builds working features; weaknesses: long hidden deliberation, confident factual slips, gaps in newer standard-library APIs, reaches for heavy machinery. Good with clear briefs + mechanical gates.
 - Dan runs the worker (one task at a time; his wall-clock experience matters): `opencode2` in this directory, paste the task's prompt. You review afterwards.
 
+## Roles (agreed 2026-12-05)
+
+- **Director = you (Fable):** judgement only (architecture, specs, task briefs, reviews). Don't poll for status; you'll be told when a task's gate passed or failed.
+- **Coordinator = a script, not a model (planned):** starts the worker on task N (`opencode2 run`, once Dan allows it), runs the acceptance commands, writes `tasks/NNN.status` (passed/failed + output), notifies you. Until it exists, **Dan is the coordinator** (pastes prompts, says "task NNN done, review").
+- **Workers = hosted Inkling**, one task at a time. **State = git + task files** (lll issues later).
+- Independent review when useful: a fresh session given only the task file + diff, or `/code-review` on the worker's commits.
+
 ## Optional: lll itself
 
 If Dan's lll board is up (`lll issue list` works here), mirror tasks as lll issues and record findings/decisions there too, dogfooding the thing we're building a viewer for.
