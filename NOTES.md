@@ -118,3 +118,13 @@ Unverified beyond the acceptance test: nothing specific to this task — the rec
 Plan: 1. Claim VIS-8. 2. Invocation.swift bodies -> `swift test --filter AcceptanceInvocation` -> commit. 3. Derived.swift bodies -> `swift test --filter AcceptanceDerived` -> fix failures one at a time -> commit. 4. `scripts/gate.sh 005` -> GATE-005-PASSED -> comment + in-review.
 
 Unsure of: nothing structural — the acceptance test pins exact values; the rules in the task file plus docs/DECISIONS.md D2/D3/D5/D6. Signatures fixed; only bodies change. Read first: both source files, AcceptanceDerivedTests.swift.
+
+## Task 005 — session result
+
+- Claim VIS-8 (start + claim) — verified (`lll issue start` / `claim` printed, "Claimed VIS-8 for bot-inkling")
+- Step 2: Invocation.swift bodies; `swift test --filter AcceptanceInvocation` green (4 tests); commit 11a5f58
+- formatter note: Derived.swift first attempt used `[IssueState: [Issue]]` (compile error — IssueState is not Hashable); fixed with predicates, no type change (commit 0a44261)
+- Step 3: Derived.swift bodies (columns/myBotIDs/waitingForMe/activeBots/attention/sidebarSummary/children/isBlocked); `swift test --filter AcceptanceDerived` green, full `swift test` green (26 tests, 4 suites); commit 0a44261
+- Step 4: `scripts/gate.sh 005` -> GATE-005-PASSED (build + all 4 acceptance suites + protected-file/purity/public-declaration checks)
+
+Unverified beyond the acceptance tests: nothing new — the acceptance test pins every function exactly; `activeBots` also uses a private Entry helper so sorting has the issue number available (BotActivity carries no number). Behavior untested beyond the acceptance test: empty/edge config parses (e.g. empty url value skipped; key-only lines with no `=` skipped — intentional, matching "tiny line-based reader"), `priorityRank` fallback for priorities outside 0..4 (ranked with 0, sorted last).
