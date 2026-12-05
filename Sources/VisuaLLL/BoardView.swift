@@ -14,39 +14,31 @@ struct BoardView: View {
             header(state: state)
             banners(state: state)
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 16) {
+                HStack(alignment: .top, spacing: 14) {
                     ForEach(columns(state), id: \.state.rawValue) { column in
                         ColumnView(column: column, state: state)
-                            .frame(width: 260)
+                            .frame(width: 280)
                     }
                 }
                 .padding(.bottom, 8)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(20)
+        .padding(.horizontal, 24)
+        .padding(.top, 28)
+        .padding(.bottom, 24)
     }
 
     private func header(state: BoardState) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Text(entry.name)
-                    .font(.system(size: 20, weight: .semibold, design: .default))
-                Text(entry.ref.teamKey)
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(.secondary)
-            }
-            HStack(spacing: 6) {
-                ConnectionDot(connection: state.connection)
-                Text(connectionText(state.connection))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text("·")
-                    .foregroundStyle(.secondary)
-                Text("\(state.issues.count) issue\(state.issues.count == 1 ? "" : "s")")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(entry.name)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(Palette.text)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(connectionText(state.connection))
+                .font(.caption)
+                .foregroundStyle(Palette.muted)
         }
     }
 
@@ -55,26 +47,27 @@ struct BoardView: View {
         switch state.connection {
         case .needsLogin:
             banner("Not logged in to this server. Run lll login in a terminal, then switch back here.",
-                   icon: "key.fill", tint: .orange)
+                   icon: "key.fill")
         case .offline(let diagnostic):
             banner("Offline: \(diagnostic?.reason ?? "unavailable"). Retrying.",
-                   icon: "wifi.slash", tint: .red)
+                   icon: "wifi.slash")
         default:
             EmptyView()
         }
     }
 
-    private func banner(_ text: String, icon: String, tint: Color) -> some View {
+    private func banner(_ text: String, icon: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
-                .foregroundStyle(tint)
+                .font(.system(size: 12))
+                .foregroundStyle(.orange)
             Text(text)
-                .font(.callout)
-                .foregroundStyle(.primary)
+                .font(.caption)
+                .foregroundStyle(.orange)
             Spacer()
         }
         .padding(12)
-        .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func connectionText(_ connection: Connection) -> String {
@@ -82,38 +75,8 @@ struct BoardView: View {
         case .connecting: return "Connecting…"
         case .live: return "Live"
         case .reconnecting: return "Reconnecting…"
-        case .offline: return "Offline"
+        case .offline(let diagnostic): return diagnostic.map { "Offline: \($0.reason)" } ?? "Offline"
         case .needsLogin: return "Not logged in"
-        }
-    }
-}
-
-struct ConnectionDot: View {
-    let connection: Connection
-
-    var body: some View {
-        Circle()
-            .fill(color)
-            .frame(width: 9, height: 9)
-            .help(helpText)
-    }
-
-    private var color: Color {
-        switch connection {
-        case .live: return .green
-        case .connecting, .reconnecting: return .yellow
-        case .offline: return .red
-        case .needsLogin: return .orange
-        }
-    }
-
-    private var helpText: String {
-        switch connection {
-        case .connecting: return "Connecting"
-        case .live: return "Live"
-        case .reconnecting: return "Reconnecting"
-        case .offline: return "Offline"
-        case .needsLogin: return "Needs login"
         }
     }
 }
@@ -134,16 +97,20 @@ struct ColumnView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Text(title.uppercased())
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(1.5)
+                    .foregroundStyle(Palette.muted)
                 Text("\(column.issues.count)")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(Palette.muted)
                 Spacer()
             }
-            Divider()
+            Rectangle()
+                .fill(Palette.line)
+                .frame(height: 1)
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     ForEach(column.issues, id: \.id) { issue in

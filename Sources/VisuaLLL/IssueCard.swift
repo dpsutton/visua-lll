@@ -17,7 +17,7 @@ struct IssueCard: View {
     }
 
     private var priorityColor: Color {
-        issue.priority == 1 ? .red : .secondary
+        issue.priority == 1 ? .red : Palette.muted
     }
 
     private var blocked: Bool {
@@ -25,22 +25,20 @@ struct IssueCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             firstLine
             Text(issue.title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout)
+                .foregroundStyle(Palette.text)
                 .lineLimit(3)
             lastLine
         }
-        .padding(10)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color(nsColor: .controlBackgroundColor))
-        }
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 9))
         .overlay {
-            RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(Color.primary.opacity(0.10), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 9)
+                .strokeBorder(Palette.line, lineWidth: 1)
         }
         .help(issue.title)
     }
@@ -53,7 +51,7 @@ struct IssueCard: View {
             }
             Text(issue.key)
                 .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.muted)
             if !priorityMark.isEmpty {
                 Text(priorityMark)
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
@@ -75,16 +73,16 @@ struct IssueCard: View {
                 if !issue.assigneeName.isEmpty {
                     Text(issue.assigneeName)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.muted)
                         .lineLimit(1)
                 }
                 if let claim = issue.claim {
                     Text("claimed: \(claim.holder)")
                         .font(.caption2.weight(.medium))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Palette.accent)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
-                        .background(Color.accentColor.opacity(0.18), in: Capsule())
+                        .background(Palette.accent.opacity(0.16), in: Capsule())
                     if !claim.agent.isEmpty {
                         HStack(spacing: 3) {
                             Image(systemName: "cpu")
@@ -93,7 +91,7 @@ struct IssueCard: View {
                                 .lineLimit(1)
                         }
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.muted)
                     }
                 }
                 Spacer()
@@ -103,10 +101,10 @@ struct IssueCard: View {
                     ForEach(issue.labelNames, id: \.self) { label in
                         Text(label)
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Palette.muted)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(Color.primary.opacity(0.08), in: Capsule())
+                            .background(Color.white.opacity(0.06), in: Capsule())
                     }
                 }
             }
