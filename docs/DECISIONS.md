@@ -1,0 +1,72 @@
+# Decisions
+
+Newest last. Each entry: what, why, and what would make us revisit it. Facts marked *(source)* come from reading lll at `da0d2ce`, not from the contract, and are to be confirmed by the captured fixtures.
+
+## D1. "Dumb viewer over the CLI" is the default, not a hard invariant (Dan, 2026-12-05)
+
+Every value shown should come from `lll … --json`. Exceptions are allowed when the CLI has no way to answer, and each is listed here. Current exceptions: D3.
+
+## D2. A board is (API URL, team key), addressed by environment
+
+Commands run with `LLL_URL=<url>` and `--team KEY`, from the home directory, with `LLL_TOKEN`, `LLL_TEAM`, `LLL_WEB_URL`, `LLL_SORT`, `LLL_AGENT` removed and `LLL_AUTO_UPDATE=0` set.
+
+- Why not "a board is a directory": addressing by URL needs no project checkout, and one server can hold several teams. Verified: `LLL_URL=http://127.0.0.1:8090 lll team list --json` from an unrelated directory returns the team with no token supplied.
+- Why strip the variables: they outrank file config, so a stray one in the app's environment would point every board at the same place.
+- Why `LLL_AUTO_UPDATE=0`: otherwise a read can start a background `brew upgrade lll` *(source)*.
+- The app never reads or passes tokens; the CLI resolves them by URL from `logins.toml` or `lll.toml`.
+
+## D3. Discovery reads server URLs from lll's config files (exception to D1)
+
+`logins.toml` keys and `lll.toml`'s `url` give the servers; `lll team list --json` per server gives the boards.
+
+- Why: Dan wants local boards to appear without setup. No command lists the servers this machine is logged in to.
+- Containment: one parser in `LLLCore`, one reader in `LLLClient`; if the files are missing or unparseable, discovery returns nothing and manual add still works.
+- Revisit: if lll gains a command for this (worth asking Bryan for, e.g. `lll login list --json`), use it and delete the file read.
+- The app does not start or stop lll servers in v1. A board whose server is down shows as offline.
+
+## D4. Watch events trigger a refetch; the app does not rebuild issues from event records
+
+On an event naming an issue, the app runs `lll issue view KEY --json` and replaces that issue. An `issues` `delete` removes it.
+
+- Why: the event's `record` is the raw stored record, not the contract issue object: no `claim`, no `*_name` fields; comment and claim `create` records carry only the fields that were set, without timestamps; cascaded comment deletes never arrive under a team scope *(source)*. Rebuilding issues from that means name lookups, claim tracking and cleanup rules in the app, all resting on shapes the contract does not cover.
+- Cost: one short-lived `lll` process per changed issue, coalesced. Event volume on a board is low (a claim renews at most when someone asks; expiry is 24 h).
+- Consequence for the invariant: "snapshot(t0) + events == snapshot(t1)" is tested with the refetched views recorded alongside the events.
+- Rebuilding the whole board state (a full re-list) is always an acceptable answer (Dan, 2026-12-05): when in doubt (many pending keys, a decode failure, a restart, anything surprising) the session re-snapshots rather than trying to be clever.
+- Revisit: if the resource task shows refetching is noticeable on a busy board, merge contract-covered fields from the event as an optimisation.
+
+## D5. Tree and blocked status are derived, not stored
+
+`Issue` keeps `parent` and `blocked_by` only; `parent_ref`, `children_refs`, `children_summary` are not decoded.
+
+- Why: those fields on issue A change when issue B changes, but the event names only B. Storing them would leave A stale under D4. Deriving them from the issues map is always consistent.
+- Limit: a parent or blocker in another team is not in the map, so it shows as an unresolved id.
+
+## D6. "Waiting for me" in v1
+
+An open issue counts when it is `in-review` and I am its creator or assignee, or its claim is held by a bot I own; or when it has an open ask addressed to me.
+
+- Why: lll 1.9.0 has no mentions, inbox or `--mine`; asks exist only in unreleased lll *(source)*, so those fields decode as optional and the rule switches on by itself when they appear.
+- "Me" is `lll whoami --json` for that server. Bots are members with `kind == "bot"`; mine when `owner == me.id`.
+- Revisit after Dan has used it for a few days; this is the rule most likely to need tuning.
+
+## D7. Comments are loaded per issue, not in the snapshot
+
+- Why: `lll comment list` returns every comment on the team in id order with no time bound *(source)*. The activity view is fed by the watch stream instead, so it starts empty at launch and fills as things happen.
+- Revisit: if an empty activity view at launch is annoying, seed it from `lll activity --json`.
+
+## D8. The watch runs with no filters, and is supervised
+
+- Why no filters: under `--state`, `--label` and the like, events on deleted issues (the delete included) are dropped *(source)*.
+- Why supervised: the CLI reconnects a lost stream itself, but exits on any HTTP error while reading events, on a refused cursor (exit 1 or 2) and on a dead token (exit 6, mid-stream without a JSON diagnostic) *(source)*. The session maps exit code and diagnostic reason to respawn, resnapshot or needs-login (table in ARCHITECTURE.md).
+- The cursor is kept in memory only: a fresh launch takes a fresh snapshot, so there is nothing to resume from.
+- Unknown topics are ignored: `--activity` also emits `asks` and `evidence` *(source)*.
+
+## D9. Three targets, Swift 5 language mode, macOS 14+
+
+- `LLLClient` is separate from the app so process code can be tested against a fake `lll` script without launching a UI.
+- Swift 5 language mode on the Swift 6 toolchain: strict-concurrency errors are a known way for the worker to lose an hour, and this app's concurrency is simple.
+- macOS 14 for `@Observable` and `FileHandle.bytes.lines`.
+
+## D10. Read-only in v1
+
+No claim, comment or close from the app. It keeps the app free of write paths and of `LLL_AGENT` questions; the web board and CLI already do writes.
