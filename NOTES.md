@@ -188,3 +188,9 @@ Verified:
 - Step 5 `scripts/gate.sh 008` -> GATE-008-PASSED (3x swift test, 5 acceptance suites + real-lll probe + watch appear/disappear check + no leftover watch children). Gate output printed FIX 6 7 6 (one watch step per creation/deletion).
 
 Unverified beyond the acceptance test and the gate: none specific. The probe is a test tool; its output shape is pinned by the gate jq checks, not by a unit test (visual/human-facing output is the Dan review). No UI in this task.
+
+## Task 010
+
+Plan: 1. Claim VIS-12. 2. Part A (Workbench.swift bodies) -> `swift test --filter AcceptanceWorkbench` -> commit. 3. App + SidebarView (placeholder detail) -> `swift build` -> launch check -> commit. 4. BoardView + IssueCard -> `swift build` -> commit. 5. Snapshot mode; run snapshot; show size -> commit. 6. `scripts/gate.sh 010` -> GATE-010-PASSED -> comment + in-review.
+
+Unsure of: nothing structural — recipes are given verbatim in the task prompt; the director-owned acceptance test pins Workbench behavior; AppKit/SwiftUI details are small. Note: the gate greps Sources/VisuaLLL and fails on Process(, LLLRunner, WatchProcess, FileManager, JSONDecoder, LLLJSON, Timer, DispatchQueue — so VisuaLLL target is views + @main App only. Env for tests: CI-ish default; app must use the machine's own lll login (no agent-inkling.env sourcing for the snapshot run).
