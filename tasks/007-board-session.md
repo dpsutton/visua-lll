@@ -1,6 +1,6 @@
 # 007: BoardClient and BoardSession
 
-Status: todo · lll issue VIS-10 · review notes at the bottom
+Status: accepted · lll issue VIS-10 · review notes at the bottom
 
 ## Goal
 One object that keeps a board live: it owns the watch child, takes snapshots, refetches issues named by events, and restarts the watch with backoff. Plus the stateless one-shot reads the views need. After this task the whole data path works end to end against the fake `lll`.
@@ -177,4 +177,6 @@ If a failure survives two attempts, ask the director with the test name and the 
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05: accepted at 15d203a. Gate passed first run (suite x5), about two minutes of worker time, no questions. The worker followed the given loop and added one defensive generation counter so a stale flush task cannot clobber a new one after retry.
+- Director caught a pipe-ordering race while writing the test (events can arrive before the ready line) and amended the brief before launch.
+- Not yet proven: behaviour against the real lll CLI. Task 008's probe does that.
