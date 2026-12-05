@@ -38,3 +38,33 @@ Keep your own output small and high-leverage: docs, specs, task briefs, reviews.
 ## Optional: lll itself
 
 If Dan's lll board is up (`lll issue list` works here), mirror tasks as lll issues and record findings/decisions there too, dogfooding the thing we're building a viewer for.
+
+## Orchestrator and planner (agreed 2026-12-05)
+
+Director tokens dominated the cost of day one (about 50 cents of worker against a large share of a weekly allowance), and most director turns were routine. So the director role is split:
+
+- **Orchestrator = the main session, on Opus or Sonnet** (`/model`). Runs the loop in `docs/ROADMAP.md`: launch `scripts/run-task.sh NNN`, read `tasks/NNN.status` when woken, accept clean passes, send corrections, write briefs that follow an existing pattern, keep the board and `HANDOFF.md` current.
+- **Planner = a Fable-class model, consulted, never looped.** It answers one question and returns; it does not read status, launch tasks or talk to the worker.
+
+**Do it yourself (orchestrator), no consult:**
+- A gate passed: rerun `scripts/gate.sh NNN`, skim the diff and NOTES.md, accept, close the issue, launch the next task.
+- A gate failed and its output names the cause: send one correction with `scripts/run-task.sh NNN "…"`.
+- A worker question whose answer is in the brief, ARCHITECTURE.md, DECISIONS.md or DESIGN.md.
+- A brief for a task shaped like an earlier one (copy that task file's structure; signatures + acceptance test + short prompt).
+- Status questions from Dan. Board upkeep. Commits.
+
+**Consult the planner when it is a judgement, not a step:**
+- A design or architecture decision, or any change to DECISIONS.md, DESIGN.md or the roadmap's shape.
+- The spec and acceptance test for a new KIND of task (first of its sort), or anything touching concurrency, process lifetime or the lll contract.
+- A failure you cannot explain after one correction, or a second failed correction.
+- A worker question that the documents do not answer.
+- Reviewing a UI snapshot against DESIGN.md when you are unsure it is right.
+
+**How to consult.** Spawn one subagent with the Agent tool: `subagent_type: "general-purpose"`, `model: "fable"`. It starts with no context, so the prompt must stand alone:
+1. One sentence of situation and the exact question, or the decision with the options you see.
+2. The files to read, by path (keep it to what the question needs; it may read `~/projects/work/lll` for lll facts).
+3. What to return: for example "a decision with its reason in under 200 words", or "the signature stubs and the acceptance test as two code blocks", or "the three defects that matter in this snapshot".
+4. "Do not run the worker, do not edit files, do not check task status." (Unless you are asking it to write a specific file.)
+Record what it decided in DECISIONS.md or the task file, with "(planner)" so the source is clear. One consult per question; if you need a second on the same point, tell Dan.
+
+**Never spend planner tokens on:** status, polling, launching, accepting, summarising for Dan, or re-reading files it has already answered about.
