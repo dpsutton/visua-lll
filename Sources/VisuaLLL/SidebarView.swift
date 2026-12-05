@@ -20,7 +20,7 @@ struct SidebarView: View {
             }
             .listStyle(.sidebar)
         }
-        .frame(minWidth: 280, maxWidth: 360)
+        .background(Palette.sidebar)
     }
 }
 

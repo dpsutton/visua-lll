@@ -13,7 +13,8 @@ struct VisuaLLLApp: App {
         WindowGroup("visua-lll") {
             RootView(workbench: workbench, selection: $selection)
         }
-        .defaultSize(width: 1200, height: 760)
+        .defaultSize(width: 1280, height: 800)
+        .windowStyle(.hiddenTitleBar)
         .commands {
             CommandMenu("Boards") {
                 Button("Refresh Boards") {
@@ -48,12 +49,18 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        NavigationSplitView {
+        HStack(spacing: 0) {
             SidebarView(workbench: workbench, selection: $selection)
-        } detail: {
+                .frame(width: 264)
+            Rectangle()
+                .fill(Palette.line)
+                .frame(width: 1)
             detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Palette.canvas)
         }
-        .navigationSplitViewStyle(.balanced)
+        .preferredColorScheme(.dark)
+        .frame(minWidth: 1060, minHeight: 660)
         .task { await onAppear() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
