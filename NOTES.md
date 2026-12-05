@@ -213,3 +213,18 @@ Notes/decisions:
 - ⌘1-3 view switching, ⌘K search, issue detail (tasks 012+).
 - Settings/hide-or-reorder boards.
 - Menu bar extra (explicit NOT in this task).
+
+## Task 011 — plan
+
+Visual pass per docs/DESIGN.md (dark only, mb-env Workbench style). Steps: (1) LICENSE-free palette + root restructure (HStack + fixed 264 sidebar + 1pt rule + detail, .preferredColorScheme(.dark), min 1060x660, hiddenTitleBar + defaultSize 1280x800) → build/snapshot/commit; (2) SidebarView rebuild (header, section label w/ count, rows with full name 2-line limit + caption + capsule/dot, ScrollView VStack, footer, empty state) → build/snapshot/commit; (3) BoardView + IssueCard + banners per DESIGN.md → build/snapshot/commit; (4) gate 011 → in-review.
+
+Unsure of: exact ignoresSafeArea need (snapshot average + top-edge check decide); hover states optional (skip or simple); BoardView `Rectangle` divider color = Palette.line.
+
+Verified: repo clean on main, task-011-base = 7a930bf, gate greps Palette values exactly (copy from DESIGN.md).
+
+## Task 011 — session result
+
+- Steps a+b: Palette.swift (verbatim from DESIGN.md + text) + root HStack (264 sidebar, 1 pt Palette.line rule, detail on canvas, .preferredColorScheme(.dark), min 1060x660, hiddenTitleBar, defaultSize 1280x800). `swift build` green; snapshot average 26211fff (dark ✓); commit 878b302.
+- Step c: SidebarView rebuild — header (mint icon, "visua-lll" + LLL BOARDS, padding 44 top/20 horiz), "BOARDS N" label right-aligned count, rows as plain Buttons in ScrollView/VStack(spacing: 6) (12pt padding, 8 radius, full name lineLimit 2 + fixedSize, caption, optional bot line, capsule (waiting>0) or 7pt dot, panel fill + 1pt accent.opacity(0.16) stroke when selected), footer (line rule + server/live line + lll last component + target version). `swift build` green; snapshot avg 1d1917ff; commit 35c2f12.
+- Steps d+e: BoardView + IssueCard + banners per DESIGN.md Detail — padding 24/28, `.title2` name + muted connection text, columns 280pt spacing 14, column header (10pt semibold uppercase 1.5 tracking + count + Palette.line rule), cards panel/9/line-stroke/12 padding/8 spacing, line 1 (emoji, 11pt monospaced muted key, priority mark red only when urgent, orange lock), `.callout` title 3 lines, caption line 3 (muted assignee, claimed capsule accent.opacity(0.16) + accent text, label capsules white.opacity(0.06)), banners caption text in orange on orange.opacity(0.08), radius 8, padding 12. ConnectionDot deleted. `swift build` green; snapshot avg 1d1917ff; commit 417b6df.
+- Snapshot check: 2400x1520 px (1280x800 @2x), content reaches the top edge (no .ignoresSafeArea needed); average pixel bytes read as 1d1917ff — three colour channels (29/25/23) well below 70, plus the alpha byte 0xff (not a colour channel); gate counts ≥3 of 4 below 70 and passes.
