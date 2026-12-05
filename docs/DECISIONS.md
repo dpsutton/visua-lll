@@ -78,3 +78,17 @@ The app forces a dark appearance and uses mb-env Workbench's palette and layout 
 - Why: Dan's first look at the system-styled window found the sidebar cramped (board names truncated to one letter) and asked for dark mode sooner; he pointed at mb-env as the look he already uses and likes.
 - Why custom instead of system sidebar: `List` rows in a split-view sidebar are squeezed by the system and cannot take the bordered-card styling.
 - Revisit: a light variant only if someone asks for it.
+
+## D12. Remote servers: one lll config home per server (research, 2026-12-05)
+
+Adding a remote server creates `~/.config/visua-lll/servers/<id>/` and runs `lll --json-errors login --url URL --token -` with `LLL_CONFIG_HOME` set to it and the token on stdin. Every later command for that server runs with that `LLL_CONFIG_HOME`, with a neutral working directory.
+
+- Why: verified by experiment against a containerised lll 1.9.0: `lll login --url NEW` in the normal config silently replaces the existing login, while separate config homes are fully isolated (two watched two servers at once). lll's own error text recommends this.
+- The CLI stores the token; the app stores only the id, the URL and chosen team keys. Removing a server deletes its folder.
+- Failures: exit 6 `not_authenticated` (bad token), 1 `network_error`, 2 `usage`; a failed login writes nothing.
+- Recommended identity: `lll invite create --team KEY --read-only`, token from "Show my CLI login"; 365 days, not refreshable. The browser-only `board_token` link does not work with the CLI.
+- Details and test rig: comment on VIS-21.
+
+## D13. Notifications through rules and external hooks, no embedded scripting (Dan + director, 2026-12-05)
+
+Built-in rules with switches cover common cases; anything else runs as an executable in `~/.config/visua-lll/hooks/` that receives events as JSON on stdin and may print a JSON line asking the app to notify, chime or bounce. Why: keeps the app free of third-party runtimes while giving any language (Lua included) full power. Milestone M5.

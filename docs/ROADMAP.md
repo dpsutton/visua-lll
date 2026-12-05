@@ -29,10 +29,18 @@ Dan is needed only for the "look at it" checklists on view tasks and for anythin
 
 **M3 App (`VisuaLLL`)**
 - 010 (done) `Workbench` model, live sidebar, board columns, Dock badge, self-snapshot mode — first point where the app shows this board
-- 011 visual pass: dark, mb-env Workbench style (`docs/DESIGN.md`)
-- 012 attention and activity views, issue detail (comments, docs as Markdown)
+- 011 (done) visual pass: dark, mb-env Workbench style (`docs/DESIGN.md`)
+- 012 (done) attention and activity views, issue detail (comments, docs as Markdown)
 - 013 search (⌘K), keyboard navigation, hide and reorder boards
+
+**M3b Onboarding** (VIS-21)
+- first-run welcome, add a board from a folder, add a remote server with a pasted token (decision D12)
 
 **M4 Ship**
 - 014 bundling script: `VisuaLLL.app` with Info.plist and icon
 - 015 resource measurement with 10 boards; numbers recorded; README for Bryan
+
+**M5 Rules and hooks** (later; VIS-22..24)
+- derived events in the core (waiting appeared, bot claim ended, stuck N hours, board offline)
+- built-in rules with switches (notification, sound, Dock bounce)
+- hooks: executables in `~/.config/visua-lll/hooks/` fed events as JSON; no embedded scripting runtime

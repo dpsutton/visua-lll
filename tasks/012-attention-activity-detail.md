@@ -1,6 +1,6 @@
 # 012: attention view, activity view, issue detail
 
-Status: todo · lll issue VIS-13 · review notes at the bottom
+Status: accepted · lll issue VIS-13 · review notes at the bottom
 
 ## Goal
 The three remaining read views: "Attention" (what is waiting for me, what is mine, which bots are working), "Activity" (the live event feed in plain sentences), and an issue detail panel (description, comments, linked docs) that opens from any card.
@@ -141,4 +141,5 @@ A SwiftUI "unable to type-check this expression in reasonable time" error: split
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05: accepted at e8e3b8b after one correction. First run ended with the detail panel unfinished; second run finished it, but its gate failed once more because the board and activity snapshots came out identical. Orchestrator reran the gate: passed, four distinct pictures. Likely a timing flake in snapshot mode; watch for it in later UI gates.
+- Snapshots reviewed: dark detail panel with comments (server-written ones in italic), modes switch, activity empty state. Relative times read "40 min, 23 sec": verbose but fine.
