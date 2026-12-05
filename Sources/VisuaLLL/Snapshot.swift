@@ -8,12 +8,17 @@ enum Snapshot {
     struct Config {
         let path: String
         let delay: Double
+        let mode: Mode?
+        let issueKey: String?
     }
 
-    /// Parses `--snapshot <path> [--snapshot-after SECONDS]` from the command line.
+    /// Parses `--snapshot <path> [--snapshot-after SECONDS] [--snapshot-mode board|attention|activity]
+    /// [--snapshot-issue KEY]` from the command line.
     static func parse(_ arguments: [String]) -> Config? {
         var path: String?
         var delay = 6.0
+        var mode: Mode?
+        var issueKey: String?
         var i = 0
         while i < arguments.count {
             let argument = arguments[i]
@@ -23,12 +28,18 @@ enum Snapshot {
             } else if argument == "--snapshot-after", i + 1 < arguments.count {
                 if let value = Double(arguments[i + 1]) { delay = value }
                 i += 2
+            } else if argument == "--snapshot-mode", i + 1 < arguments.count {
+                mode = Mode(rawValue: arguments[i + 1])
+                i += 2
+            } else if argument == "--snapshot-issue", i + 1 < arguments.count {
+                issueKey = arguments[i + 1]
+                i += 2
             } else {
                 i += 1
             }
         }
         guard let path else { return nil }
-        return Config(path: path, delay: delay)
+        return Config(path: path, delay: delay, mode: mode, issueKey: issueKey)
     }
 
     /// After `delay` seconds, renders the first visible window to `path` and exits.

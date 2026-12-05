@@ -8,10 +8,11 @@ struct VisuaLLLApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var workbench = Workbench(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())
     @State private var selection: String?
+    @State private var mode: Mode = .board
 
     var body: some Scene {
         WindowGroup("visua-lll") {
-            RootView(workbench: workbench, selection: $selection)
+            RootView(workbench: workbench, selection: $selection, mode: $mode)
         }
         .defaultSize(width: 1280, height: 800)
         .windowStyle(.hiddenTitleBar)
@@ -26,6 +27,14 @@ struct VisuaLLLApp: App {
                     Button(entry.name) { selection = entry.id }
                         .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
                 }
+            }
+            CommandMenu("View") {
+                Button("Board") { mode = .board }
+                    .keyboardShortcut(KeyEquivalent(Character("1")), modifiers: [.option, .command])
+                Button("Attention") { mode = .attention }
+                    .keyboardShortcut(KeyEquivalent(Character("2")), modifiers: [.option, .command])
+                Button("Activity") { mode = .activity }
+                    .keyboardShortcut(KeyEquivalent(Character("3")), modifiers: [.option, .command])
             }
         }
     }
@@ -45,8 +54,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct RootView: View {
     let workbench: Workbench
     @Binding var selection: String?
+    @Binding var mode: Mode
+
+    @State private var selectedIssueKey: String?
+    @State private var detailModel: IssueDetailModel?
+    @State private var skipSelectionReset = false
 
     @Environment(\.scenePhase) private var scenePhase
+
+    // MARK: - derived values
+
+    private var selectedEntry: Workbench.Entry? {
+        workbench.sorted.first(where: { $0.id == selection })
+    }
+
+    private var detailIssueLastActivity: Date? {
+        guard let entry = selectedEntry, let key = selectedIssueKey else { return nil }
+        return entry.session.state.issues.values.first(where: { $0.key == key })?.lastActivity
+    }
+
+    private func selectIssue(_ key: String) {
+        selectedIssueKey = key
+    }
+
+    private func closeDetail() {
+        selectedIssueKey = nil
+    }
+
+    // MARK: - body
 
     var body: some View {
         HStack(spacing: 0) {
@@ -74,17 +109,53 @@ struct RootView: View {
             }
         }
         .onChange(of: workbench.totalWaiting, initial: true) { _, total in
-            NSApp.dockTile.badgeLabel = total > 0 ? "\(total)" : nil
+            NSApp.dockTile.badgeLabel = total > 0 ? "\\(total)" : nil
+        }
+        .onChange(of: selection) { _, _ in
+            if skipSelectionReset {
+                skipSelectionReset = false
+                return
+            }
+            selectedIssueKey = nil
+            detailModel = nil
+        }
+        .onChange(of: detailIssueLastActivity) { _, _ in
+            guard let model = detailModel, case .loaded = model.phase else { return }
+            Task { await model.reload() }
+        }
+        .task(id: selectedIssueKey) {
+            await showDetail()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             workbench.stopAll()
         }
     }
 
+    // MARK: - detail area
+
     @ViewBuilder
     private var detail: some View {
-        if let entry = workbench.sorted.first(where: { $0.id == selection }) {
-            BoardView(entry: entry)
+        if let entry = selectedEntry {
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 12) {
+                    DetailHeader(entry: entry, mode: $mode)
+                    ConnectionBanner(state: entry.session.state)
+                    modeContent(entry)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 28)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if selectedIssueKey != nil {
+                    Palette.line
+                        .frame(width: 1)
+                        .frame(maxHeight: .infinity)
+                    IssueDetailPanel(entry: entry, model: detailModel, onClose: closeDetail)
+                        .frame(width: 420)
+                        .frame(maxHeight: .infinity)
+                }
+            }
         } else if workbench.hasRefreshed && workbench.entries.isEmpty {
             ContentUnavailableView("No boards", systemImage: "rectangle.stack",
                                    description: Text("Log in with lll login, or start a board with lll new."))
@@ -93,12 +164,31 @@ struct RootView: View {
         }
     }
 
+    @ViewBuilder
+    private func modeContent(_ entry: Workbench.Entry) -> some View {
+        switch mode {
+        case .board:
+            BoardView(entry: entry, onSelect: selectIssue)
+        case .attention:
+            AttentionView(entry: entry, onSelect: selectIssue)
+        case .activity:
+            ActivityView(entry: entry, onSelect: selectIssue)
+        }
+    }
+
+    // MARK: - startup
+
     private func onAppear() async {
         await workbench.refresh()
         if let snapshot = Snapshot.parse(CommandLine.arguments) {
-            // Snapshot mode: show the full board (if there is one) and render the window.
+            // Snapshot mode: show the VIS board and apply the requested mode/issue.
             if let vis = workbench.sorted.first(where: { $0.ref.teamKey == "VIS" }) {
+                skipSelectionReset = true
                 selection = vis.id
+                mode = snapshot.mode ?? .board
+                if let key = snapshot.issueKey {
+                    selectedIssueKey = key
+                }
             } else if selection == nil, let first = workbench.sorted.first {
                 selection = first.id
             }
@@ -108,5 +198,18 @@ struct RootView: View {
                 selection = first.id
             }
         }
+    }
+
+    // MARK: - detail panel task
+
+    private func showDetail() async {
+        guard let entry = selectedEntry, let key = selectedIssueKey else {
+            detailModel = nil
+            return
+        }
+        if detailModel == nil {
+            detailModel = IssueDetailModel(client: entry.session.client)
+        }
+        await detailModel?.show(key: key)
     }
 }

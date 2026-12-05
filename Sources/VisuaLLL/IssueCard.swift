@@ -5,6 +5,13 @@ import LLLCore
 struct IssueCard: View {
     let issue: Issue
     let state: BoardState
+    let onSelect: (String) -> Void
+
+    init(issue: Issue, state: BoardState, onSelect: @escaping (String) -> Void = { _ in }) {
+        self.issue = issue
+        self.state = state
+        self.onSelect = onSelect
+    }
 
     private var priorityMark: String {
         switch issue.priority {
@@ -25,6 +32,14 @@ struct IssueCard: View {
     }
 
     var body: some View {
+        Button(action: { onSelect(issue.key) }) {
+            card
+        }
+        .buttonStyle(.plain)
+        .help(issue.title)
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 8) {
             firstLine
             Text(issue.title)
@@ -40,7 +55,6 @@ struct IssueCard: View {
             RoundedRectangle(cornerRadius: 9)
                 .strokeBorder(Palette.line, lineWidth: 1)
         }
-        .help(issue.title)
     }
 
     private var firstLine: some View {
