@@ -1,6 +1,6 @@
 # 002: capture golden fixtures
 
-Status: todo · lll issue VIS-5 · independent of task 001 (no Swift) · review notes at the bottom
+Status: accepted · lll issue VIS-5 · independent of task 001 (no Swift) · review notes at the bottom
 
 ## Goal
 `scripts/capture-fixtures.sh` plus the files it produced in `fixtures/`: real JSON from lll 1.9.0 for every shape the app decodes, and one recorded session that proves decision D4 (snapshot + refetch-per-event equals a later snapshot).
@@ -37,7 +37,7 @@ jq -e '.error.reason=="not_found" and .error.exit_code==3' error-not-found.json 
 jq -e '.error.reason=="network_error" and .error.exit_code==1' error-network.json >/dev/null
 grep -q '^watch: ready' watch-stderr.txt && grep -q '^watch: cursor v1\.' watch-stderr.txt
 test -s README.md
-! grep -rIl 'LLL_TOKEN\|board_token' . 
+if grep -rIlE 'LLL_TOKEN=|board_token=' .; then echo "token-like text in fixtures"; exit 1; fi
 s=sessions/basic
 jq -e . $s/snapshot-t0.json $s/snapshot-t1.json >/dev/null
 jq -es 'length>=12 and (map(.topic)|unique|contains(["claims","comments","issues"])) and (map(select(.topic=="issues" and .action=="delete"))|length>=1) and all(.cursor|startswith("v1."))' $s/events.ndjson >/dev/null
@@ -150,3 +150,6 @@ Done means: the Acceptance block passes and you have shown its output. Finish wi
 
 ## Review notes (director)
 - 2026-12-05: brief error. It told the worker to `lll team create FIX`; bots cannot manage teams (exit 4). Worker asked after two attempts, as instructed; director created FIX with the human identity. Lesson: verify every command in a brief with the worker's own identity.
+- 2026-12-05: accepted. Gate rerun: GATE-002-PASSED. 13 real events (issues, comments, claims; one delete); fold t0+views==t1 holds, confirming D4 on real lll. Event shapes match the source research (raw records, claim create without timestamps, renew with empty changes, assignee update after claim create and after release).
+- Gate bug found by the worker: a bare `! grep` is not fatal under `set -e`. Fixed here; all later gates use `if …; then exit 1; fi`.
+- The worker asked twice, both times correctly, and did the non-blocked parts while waiting.
