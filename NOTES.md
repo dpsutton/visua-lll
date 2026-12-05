@@ -173,3 +173,9 @@ Verified:
 - task-008-base = 5c67ca5 (gate checks protected files against this) — verified (`git rev-parse task-008-base`)
 - ~/.config/lll has lll.toml (url, token, web_url) and logins.toml (one http://127.0.0.1:8090 entry) — verified (`sed` redacted); plan: serve both teams from one server line
 - git tree clean, on main — verified (`git status --porcelain` empty)
+
+## Task 008 — step 4 hand-check
+
+- `.build/debug/visua-probe --watch 8` (background, no agent env): initial lines show FIX 6 issues / VIS 18, both live; created issue FIX-8 during the run, FIX line re-printed with 7 issues, deleted it, FIX line re-printed back with 6. Verified (.runs/probe-step4.out as shown above).
+- No leftover `lll --json-errors watch` children after the probe exits (pgrep). Verified.
+- Probe prints lines with keys sorted (JSONSerialization .sortedKeys), setvbuf line-buffered, data path through LLLClient with real server http://127.0.0.1:8090. Verified by the run above.
