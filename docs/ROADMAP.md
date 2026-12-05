@@ -15,18 +15,17 @@ Dan is needed only for the "look at it" checklists on view tasks and for anythin
 
 **M0 Foundations**
 - 001 package skeleton — done
-- 002 fixtures and a recorded session from real lll — in progress
+- 002 fixtures and a recorded session from real lll — done
 
 **M1 Core (`LLLCore`, pure, no processes)**
-- 003 models and lenient decoding, tested against every fixture
-- 004 `BoardState`, `reduce`, `plan`; the recorded session folds to snapshot-t1
-- 005 attention rules and sidebar summary; `Invocation` builder; login-file parser
+- 003 (done) models and lenient decoding, tested against every fixture
+- 004 (done) `BoardState`, `reduce`, `plan`; the recorded session folds to snapshot-t1
+- 005 (done) attention rules and sidebar summary; `Invocation` builder; login-file parser
 
 **M2 Client (`LLLClient`, tested with a fake `lll`)**
-- 006 `LLLRunner`: one-shot commands, exit codes, diagnostics
-- 007 `WatchProcess`: line stream, stderr status lines, termination
-- 008 `BoardSession`: no-gap start, coalesced refetch, backoff, needs-login
-- 009 `Discovery`: servers from config files, boards from `team list`
+- 006 `LLLRunner` and `WatchProcess` (one-shot commands; long-lived watch child)
+- 007 `BoardSession`: no-gap start, coalesced refetch, backoff, needs-login
+- 008 `Discovery`: servers from config files, boards from `team list`
 
 **M3 App (`VisuaLLL`)** — first point where the app shows this board
 - 010 `AppModel` and the live sidebar (discovery, counts, live dot, ⌘1–9)

@@ -1,0 +1,52 @@
+#!/bin/bash
+# fake-lll: stands in for the lll CLI in LLLClient tests. Director-owned; workers do not edit.
+# Controlled by environment variables (all optional):
+#   FAKE_LLL_DIR         directory of canned answers (default: the fixtures directory)
+#   FAKE_LLL_LOG         file; every invocation appends one line: its arguments, tab-separated
+#   FAKE_LLL_FAIL        "CODE:REASON"  every one-shot command fails that way
+#   FAKE_LLL_BIG         N   `team list` prints N kilobytes on stdout AND on stderr, then exits 0
+#   FAKE_LLL_EVENTS      file of NDJSON lines for `watch` (default: $FAKE_LLL_DIR/sessions/basic/events.ndjson)
+#   FAKE_LLL_WATCH_EXIT  "CODE:REASON"  after the events, `watch` prints a diagnostic and exits; unset: stays up until killed
+#   FAKE_LLL_WATCH_NOISE 1   `watch` also prints a realtime lost/reconnected pair and one non-JSON stdout line
+here="$(cd "$(dirname "$0")" && pwd)"
+dir="${FAKE_LLL_DIR:-$here/..}"
+[ -n "$FAKE_LLL_LOG" ] && { IFS=$'\t'; echo "$*" >> "$FAKE_LLL_LOG"; unset IFS; }
+diag() { echo "Error: fake failure" >&2; echo "{\"error\":{\"reason\":\"$2\",\"exit_code\":$1,\"http_status\":0,\"server_code\":\"\",\"output_failed\":false,\"recovery\":\"\"}}" >&2; exit "$1"; }
+[ "$1" = "--json-errors" ] && shift
+noun="$1"; verb="$2"
+if [ "$noun" = "watch" ]; then
+  echo "watch: ready (query subscription accepted)" >&2
+  after=""; prev=""; for a in "$@"; do [ "$prev" = "--after" ] && after="$a"; prev="$a"; done
+  echo "watch: cursor ${after:-v1.fake.41}" >&2
+  events="${FAKE_LLL_EVENTS:-$dir/sessions/basic/events.ndjson}"
+  if [ -n "$FAKE_LLL_WATCH_NOISE" ]; then
+    echo "realtime: lll server stream lost; reconnecting" >&2
+    echo "realtime: reconnected to the lll server (subscriptions accepted)" >&2
+    echo "this is not json"
+  fi
+  [ -f "$events" ] && cat "$events"
+  if [ -n "$FAKE_LLL_WATCH_EXIT" ]; then diag "${FAKE_LLL_WATCH_EXIT%%:*}" "${FAKE_LLL_WATCH_EXIT#*:}"; fi
+  exec sleep 600
+fi
+[ -n "$FAKE_LLL_FAIL" ] && diag "${FAKE_LLL_FAIL%%:*}" "${FAKE_LLL_FAIL#*:}"
+case "$noun $verb" in
+  "team list")
+    if [ -n "$FAKE_LLL_BIG" ]; then
+      head -c $((FAKE_LLL_BIG * 1024)) /dev/zero | tr '\0' 'x' >&2
+      head -c $((FAKE_LLL_BIG * 1024)) /dev/zero | tr '\0' 'y'
+      exit 0
+    fi
+    cat "$dir/team-list.json" ;;
+  "whoami --json") cat "$dir/whoami.json" ;;
+  "member list") cat "$dir/member-list.json" ;;
+  "issue list") cat "$dir/issue-list.json" ;;
+  "issue view")
+    f="$dir/views/$3.json"
+    [ -f "$f" ] && cat "$f" && exit 0
+    [ "$3" = "FIX-1" ] && [ -f "$dir/issue-view.json" ] && cat "$dir/issue-view.json" && exit 0
+    diag 3 not_found ;;
+  "search "*) cat "$dir/search.json" ;;
+  "doc view") echo "Body **markdown** of $3" ;;
+  "env "*) echo "LLL_URL=$LLL_URL LLL_TOKEN=${LLL_TOKEN:-unset} LLL_AUTO_UPDATE=$LLL_AUTO_UPDATE PWD=$PWD" ;;
+  *) echo "Error: unknown command: '$noun $verb'" >&2; diag 2 usage ;;
+esac

@@ -1,6 +1,6 @@
 # 005: derived views, invocation builder, config-file parsing
 
-Status: todo · lll issue VIS-8 · review notes at the bottom
+Status: accepted · lll issue VIS-8 · review notes at the bottom
 
 ## Goal
 The rest of the pure core: what the sidebar, board and attention views show (derived from `BoardState`), how every `lll` process is invoked, and which servers this machine knows about.
@@ -94,4 +94,5 @@ If an expected value in the acceptance test seems to contradict the rules above,
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05: accepted at 8e93300. Gate passed first run, no questions. Signature stubs + compiled acceptance test worked well: zero API drift.
+- Found while writing the brief: `lll whoami --team X` is a usage error (exit 2), so the builder omits `--team` for whoami, team list and member list.

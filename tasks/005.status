@@ -1,0 +1,30 @@
+PASSED
+task: tasks/005-derived-invocation-config.md
+worker_exit: 0 (124 = timed out)
+gate_exit: 0
+head: 8e93300
+dirty: 1 files
+worker_log: .runs/005-20261205T163222.log
+--- worker log (tail)
+- `Sources/LLLCore/Invocation.swift`: `make` (stripped env keys, `--json-errors` prefix, `--team` suffix, `LLL_URL`/`LLL_AUTO_UPDATE=0`), all 8 named commands (all through `make`), `LLLConfigFiles.directory` (first non-empty of `LLL_CONFIG_HOME`/`XDG_CONFIG_HOME`, else `home/.config` + `/lll`), `LLLConfigFiles.serverURLs` (tiny line-based TOML reader, home `url` key + logins keys starting with `http`, one trailing slash removed, deduped in order)
+- `Sources/LLLCore/Derived.swift`: `columns` (5 columns, unknown→backlog, cancelled excluded, rank then number), `myBotIDs`, `waitingForMe` (newest lastActivity first, nil last, number tie-break), `activeBots` (claims whose member is a bot, sorted by name then issue number), `attention` (waiting + mine excluding waiting + bots), `sidebarSummary`, `children`, `isBlocked` (missing or open blocker ⇒ true)
+- `scripts/gate.sh 005` → **GATE-005-PASSED**
+- VIS-8 commented and set to **in-review**
+
+Commits: `11a5f58` (Invocation), `0a44261` (Derived), `8e93300` (NOTES.md). Full `swift test`: 26 tests in 4 suites + version test, all green.
+
+**One snag worth noting**: my first Derived.swift used `[IssueState: [Issue]]` for buckets and failed to compile (IssueState is not Hashable — a director-owned type, so I changed the approach, not the type). Fixed with predicate-based column matching; behavior unchanged, both suites still green.
+
+**Not verified / untested (beyond the acceptance test)** — recorded in NOTES.md:
+- Empty URL values in `serverURLs` are skipped (line-based reader, no TOML parser — an empty value is not a URL)
+- `priorityRank` fallback for priorities outside 0–4: treats them like 0, sorted last
+- No extra tests were added (the acceptance suite pins every function exactly; kept to the director-owned file only)
+
+Per the worker prompt, views are not in scope (no UI) — there's nothing UI-shaped to verify yet.
+--- gate output (tail)
+[1 / 6] VisuaLLL-product
+Build complete! (0.26 sec)
+◇ Test coreVersionMatchesCore() started.
+✔ Test coreVersionMatchesCore() passed after 0.001 seconds.
+✔ Test run with 1 test in 0 suites passed after 0.001 seconds.
+GATE-005-PASSED
