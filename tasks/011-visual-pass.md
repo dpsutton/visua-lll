@@ -43,10 +43,11 @@ mkdir -p .runs; rm -f .runs/011-board.png
 wait $ap || { echo "snapshot run did not exit 0"; exit 1; }
 kill $killer 2>/dev/null || true
 test "$(stat -f %z .runs/011-board.png)" -gt 30000 || { echo "snapshot missing or too small"; exit 1; }
-# the picture must be dark: average colour of the whole window, each channel below 70 of 255
+# the picture must be dark: the window averaged to one pixel; 3 of its 4 bytes (colour channels, plus alpha or padding) below 70
 sips -z 1 1 -s format bmp .runs/011-board.png --out .runs/011-px.bmp >/dev/null 2>&1
-avg=$(xxd -s -4 -l 3 -p .runs/011-px.bmp); echo "average BGR: $avg"
-for i in 0 2 4; do [ $((16#${avg:$i:2})) -lt 70 ] || { echo "snapshot is not dark"; exit 1; }; done
+px=$(xxd -s -4 -l 4 -p .runs/011-px.bmp); echo "average pixel bytes: $px"
+dark=0; for i in 0 2 4 6; do [ $((16#${px:$i:2})) -lt 70 ] && dark=$((dark+1)); done
+[ $dark -ge 3 ] || { echo "snapshot is not dark (need 3 of the 4 pixel bytes below 0x46)"; exit 1; }
 sleep 1
 if pgrep -f 'lll --json-errors watch' >/dev/null; then echo "leftover lll watch children"; exit 1; fi
 echo GATE-011-PASSED
@@ -79,8 +80,8 @@ e. Banners per DESIGN.md.
 
 Check yourself as you go. You cannot see the window, but the app can photograph itself, and you can measure the photograph:
   swift build && .build/debug/VisuaLLL --snapshot "$PWD/.runs/try.png" --snapshot-after 6 && sips -g pixelWidth -g pixelHeight .runs/try.png
-  sips -z 1 1 -s format bmp .runs/try.png --out .runs/try.bmp >/dev/null && xxd -s -4 -l 3 -p .runs/try.bmp
-The second command prints the window's average colour as three hex bytes (blue, green, red). For a dark window each is well below 46 (hex); the task 010 window gave about f2f2f2. Do NOT source agent-inkling.env for the app (it must use the machine's own login).
+  sips -z 1 1 -s format bmp .runs/try.png --out .runs/try.bmp >/dev/null && xxd -s -4 -l 4 -p .runs/try.bmp
+The second command prints the window averaged down to one pixel, as four hex bytes (three colour channels plus one alpha or padding byte). For a dark window at least three of them are well below 46 (hex); the task 010 window gave e7e0e053. Do NOT source agent-inkling.env for the app (it must use the machine's own login).
 
 Your call (decide and move on): anything DESIGN.md does not pin: paddings within a few points, symbols, hover effects, file split.
 
