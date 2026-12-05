@@ -162,3 +162,14 @@ Unsure of: nothing structural — design given verbatim in the task prompt; dire
 - Step 4: `scripts/gate.sh 007` -> GATE-007-PASSED (5 runs, all suites, no leftover processes, protected files unchanged, LLLClient restrictions and LLLCore purity pass)
 
 Unverified beyond the acceptance tests: nothing specific — the acceptance suites pin snapshot/live/events/backoff/resume/refused-cursor/needsLogin/snapshot-failure/refetch coalescing exactly; generation counter is defensive (avoids a stale flush task clobbering a fresh one after retry). No visual/human-facing behavior to verify (no UI in this task).
+
+## Task 008
+
+Plan: 1. Claim VIS-11. 2. Part A (Discovery.swift bodies) -> `swift test --filter AcceptanceDiscovery` -> commit. 3. Part B steps 1-6 and 8 (Probe.swift) -> `swift build && .build/debug/visua-probe | jq -c .` -> commit. 4. Part B step 7 (watch diff) -> hand-check -> commit. 5. `scripts/gate.sh 008` -> GATE-008-PASSED -> comment + in-review.
+
+Unsure of: nothing structural — recipes are given verbatim in the task prompt (bodies, `withTaskGroup`, sortedKeys JSONL, 100ms watch polling). The one nuance: the probe must run with the machine's own env (no agent-inkling.env sourced) — only the probe's own steps avoid that; the claim and the FIX test-issue commands source it.
+
+Verified:
+- task-008-base = 5c67ca5 (gate checks protected files against this) — verified (`git rev-parse task-008-base`)
+- ~/.config/lll has lll.toml (url, token, web_url) and logins.toml (one http://127.0.0.1:8090 entry) — verified (`sed` redacted); plan: serve both teams from one server line
+- git tree clean, on main — verified (`git status --porcelain` empty)
