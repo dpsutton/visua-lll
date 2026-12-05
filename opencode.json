@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "tinker/thinkingmachines/Inkling-2-Mini",
+  "provider": {
+    "tinker": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Tinker (Thinking Machines, hosted)",
+      "options": {
+        "baseURL": "https://tinker.thinkingmachines.dev/services/tinker-prod/oai/api/v1",
+        "apiKey": "{file:~/.config/tml/api_key}"
+      },
+      "models": {
+        "thinkingmachines/Inkling-2-Mini": { "name": "Inkling 2 Mini (hosted)", "limit": { "context": 131072, "output": 32768 } }
+      }
+    }
+  }
+}
