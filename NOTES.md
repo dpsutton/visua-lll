@@ -42,3 +42,11 @@ $ lll team create --key FIX -n "Fixtures"   (same error, exit 4)
 `lll whoami` shows bot-inkling is `read-write, every team (server-wide)` access, kind `bot` — data access is fine, but team *creation* needs an Admin/legacy grant. Every Part 1/2/3 command uses `--team FIX`, so almost everything is blocked. Asking the director on VIS-5: create FIX via an Admin, or an alternate scratch approach.
 
 Carrying on with what does not depend on FIX: team-list, whoami, member-list, error-not-found, error-network fixtures (real output, cited below).
+
+## Task 002 — Questions (2nd)
+
+The accepted-mechanical gate printed `GATE-002-PASSED`, but the line
+  ! grep -rIl 'LLL_TOKEN\|board_token' .
+printed `./whoami.json` (the RAW `lll whoami --json` output includes `"token_source":"env:LLL_TOKEN"` — the env var NAME, never the token). It did NOT abort the script (set -e does not treat a `! grep` failure as fatal under the `!` modifier here). Per the rules I cannot hand-edit the fixture ("real, unedited CLI output") and cannot weaken the gate. Question for the director (posted on VIS-5): is the env-var NAME acceptable in the fixture, or should whoami.json be captured differently (e.g. a different command/shape) if a literal `LLL_TOKEN` match becomes a genuine failure?
+
+Also flagged: `issue-view.json` figured correctly (comments>=2, docs>=1; the linked `fixture-decision` doc and two comments verified by inspection).

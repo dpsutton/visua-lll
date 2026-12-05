@@ -32,7 +32,17 @@ export LLL_AUTO_UPDATE=0
 mkdir -p "$VIEWS"
 
 echo "== team FIX =="
-lll team create "$TEAM" -n "Fixtures"
+# FIX may already exist (the workspace Admin may create it; bots cannot).
+# Only create it when missing.
+team_exists() {
+  lll team list --json | jq -e ".items[] | select(.key==\"$TEAM\")" > /dev/null 2>&1
+}
+if team_exists; then
+  echo "team FIX already exists; keeping it"
+else
+  echo "creating team FIX (bot-inkling needs an Admin to grant this)"
+  lll team create "$TEAM" -n "Fixtures"
+fi
 
 echo "== Part 1: seed data =="
 lll label create bug -c "#d73a4a" --team "$TEAM" --json > /dev/null

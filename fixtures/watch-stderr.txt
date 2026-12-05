@@ -1,0 +1,2 @@
+watch: ready (query subscription accepted)
+watch: cursor v1.7656c6f5b292.41
