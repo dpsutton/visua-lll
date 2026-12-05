@@ -18,6 +18,13 @@ public struct RunResult: Equatable, Sendable {
 }
 
 public enum LLLRunner {
+    /// Task 013: like `run(_:)`, but `input` is written to the child's stdin (a `Pipe`; write with
+    /// `fileHandleForWriting.write(contentsOf:)` right after `process.run()`, then `closeFile()` so the
+    /// child sees end of input). Used for `lll login --token -`. Same guarantees as `run(_:)`.
+    public static func run(_ invocation: Invocation, input: Data) async -> RunResult {
+        fatalError("task 013")
+    }
+
     /// Runs the command to completion. Never throws and never blocks the caller's thread:
     /// a launch failure is reported as exitCode -1 with the error text in `stderr`.
     public static func run(_ invocation: Invocation) async -> RunResult {

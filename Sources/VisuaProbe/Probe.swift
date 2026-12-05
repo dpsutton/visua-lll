@@ -31,8 +31,29 @@ struct Probe {
             print(jsonLine(["type": "error", "message": "lll not found"]))
             exit(1)
         }
-        let builder = LLLCommandBuilder(executable: lll, baseEnvironment: env, home: home)
-        let urls = Discovery.serverURLs(environment: env, home: home)
+        var builder = LLLCommandBuilder(executable: lll, baseEnvironment: env, home: home)
+        var urls = Discovery.serverURLs(environment: env, home: home)
+
+        // Task 013 (director-owned): `visua-probe add-server URL --config-home DIR` with the token on stdin.
+        // Logs that config home in to URL (decision D12), then lists and watches its boards as below.
+        if CommandLine.arguments.dropFirst().first == "add-server" {
+            let rest = Array(CommandLine.arguments.dropFirst(2))
+            guard let url = rest.first, let i = rest.firstIndex(of: "--config-home"), i + 1 < rest.count else {
+                print(jsonLine(["type": "error", "message": "usage: visua-probe add-server URL --config-home DIR < token"]))
+                exit(2)
+            }
+            let configHome = rest[i + 1]
+            let token = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
+            if let failure = await ServerLogin.login(url: url, token: token, configHome: configHome, builder: builder) {
+                print(jsonLine(["type": "login", "ok": false, "url": url, "exitCode": failure.exitCode,
+                                "reason": failure.diagnostic?.reason ?? ""]))
+                exit(1)
+            }
+            print(jsonLine(["type": "login", "ok": true, "url": url, "configHome": configHome]))
+            builder = builder.with(configHome: configHome)
+            urls = [url]
+        }
+
         let servers = await Discovery.boards(urls: urls, builder: builder)
 
         for server in servers {

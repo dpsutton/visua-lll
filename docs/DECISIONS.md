@@ -92,3 +92,12 @@ Adding a remote server creates `~/.config/visua-lll/servers/<id>/` and runs `lll
 ## D13. Notifications through rules and external hooks, no embedded scripting (Dan + director, 2026-12-05)
 
 Built-in rules with switches cover common cases; anything else runs as an executable in `~/.config/visua-lll/hooks/` that receives events as JSON on stdin and may print a JSON line asking the app to notify, chime or bounce. Why: keeps the app free of third-party runtimes while giving any language (Lua included) full power. Milestone M5.
+
+## D14. The config home travels with the builder, not the board (planner, task 013)
+
+`LLLCommandBuilder` gains `configHome: String?`; `with(configHome:)` derives a per-server builder, and `make` sets `LLL_CONFIG_HOME` when it is non-nil. `BoardRef` stays (API URL, team key). `Workbench.Entry` carries `serverID` (the remote server a board came through, nil for the machine's own login) for display and removal.
+
+- Why the builder: `BoardSession` and `BoardClient` already take a builder, so nothing below `Workbench` changes and every existing test stays valid; `Discovery.boards(urls:builder:)` is simply called once per builder. Putting the home on `BoardRef` would have changed its identity (`url#team`) or left two refs for one board.
+- Limit: one server reached through two config homes would collide on `BoardRef.id`; the app model has no such case (a server is reached either by the machine's own login or by one added server).
+- App state: one JSON file, `~/.config/visua-lll/config.json` (`AppConfig`: folders, remote servers, hidden boards, order), written only when the user changes something; `VISUA_LLL_CONFIG_HOME` overrides the directory for tests and snapshots. Folder boards store what `lll config get url|team` answered in that folder and re-ask on every refresh.
+- Plain-language state text lives in `LLLCore.Plain`, so the exact sentences are tested once and every view shows the same words.

@@ -9,12 +9,48 @@
 #   FAKE_LLL_WATCH_EXIT  "CODE:REASON"  after the events, `watch` prints a diagnostic and exits; unset: stays up until killed
 #   FAKE_LLL_WATCH_REFUSE_AFTER 1   `watch --after …` fails at once with exit 1, reason "error" (a refused cursor)
 #   FAKE_LLL_WATCH_NOISE 1   `watch` also prints a realtime lost/reconnected pair and one non-JSON stdout line
+# Task 013 (onboarding):
+#   `config get KEY`     url: $LLL_URL if set (env outranks files, as in lll), else the `url = "…"` line of
+#                        ./.lll.toml, else lll's default http://127.0.0.1:8090. team: the `team = "…"` line of
+#                        ./.lll.toml, else exit 1 reason "error" (lll: "team is not set"). Other keys: exit 2 usage.
+#   `login --url U --token -`  reads one line from stdin. Empty token or U without http(s):// -> exit 2 usage.
+#                        FAKE_LLL_LOGIN_FAIL "CODE:REASON" -> that diagnostic, nothing written. Otherwise writes
+#                        $LLL_CONFIG_HOME/lll/lll.toml (url = "U", token = "<the line>") and prints "logged in as
+#                        fake-viewer". Without LLL_CONFIG_HOME: exit 99 (the fake refuses to touch ~/.config/lll).
+#   FAKE_LLL_REMOTE_URL  a URL that answers only from a config home that holds a login: every command with
+#                        LLL_URL equal to it fails with exit 6 not_authenticated unless $LLL_CONFIG_HOME/lll/lll.toml exists.
+#   The log line (FAKE_LLL_LOG) ends with an extra field "LLL_CONFIG_HOME=<value>" when that variable is set.
 here="$(cd "$(dirname "$0")" && pwd)"
 dir="${FAKE_LLL_DIR:-$here/..}"
-[ -n "$FAKE_LLL_LOG" ] && { IFS=$'\t'; echo "$*" >> "$FAKE_LLL_LOG"; unset IFS; }
+[ -n "$FAKE_LLL_LOG" ] && { IFS=$'\t'; echo "$*${LLL_CONFIG_HOME:+	LLL_CONFIG_HOME=$LLL_CONFIG_HOME}" >> "$FAKE_LLL_LOG"; unset IFS; }
 diag() { echo "Error: fake failure" >&2; echo "{\"error\":{\"reason\":\"$2\",\"exit_code\":$1,\"http_status\":0,\"server_code\":\"\",\"output_failed\":false,\"recovery\":\"\"}}" >&2; exit "$1"; }
 [ "$1" = "--json-errors" ] && shift
 noun="$1"; verb="$2"
+tomlvalue() { # key: the quoted value of `key = "…"` in ./.lll.toml, or nothing
+  [ -f .lll.toml ] && sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"\([^\"]*\)\".*/\1/p" .lll.toml | head -1; }
+if [ "$noun" = "config" ] && [ "$verb" = "get" ]; then
+  [ -n "$FAKE_LLL_FAIL" ] && diag "${FAKE_LLL_FAIL%%:*}" "${FAKE_LLL_FAIL#*:}"
+  case "$3" in
+    url) if [ -n "$LLL_URL" ]; then echo "$LLL_URL"; else v=$(tomlvalue url); echo "${v:-http://127.0.0.1:8090}"; fi; exit 0 ;;
+    team) v=$(tomlvalue team); [ -n "$v" ] && { echo "$v"; exit 0; }; diag 1 error ;;
+    *) diag 2 usage ;;
+  esac
+fi
+if [ "$noun" = "login" ]; then
+  [ -n "$FAKE_LLL_FAIL" ] && diag "${FAKE_LLL_FAIL%%:*}" "${FAKE_LLL_FAIL#*:}"
+  url=""; dash=""; prev=""; for a in "$@"; do [ "$prev" = "--url" ] && url="$a"; [ "$prev" = "--token" ] && [ "$a" = "-" ] && dash=1; prev="$a"; done
+  [ -n "$dash" ] || diag 2 usage
+  IFS= read -r token || token=""
+  [ -n "$token" ] || diag 2 usage
+  case "$url" in http://?*|https://?*) ;; *) diag 2 usage ;; esac
+  [ -n "$FAKE_LLL_LOGIN_FAIL" ] && diag "${FAKE_LLL_LOGIN_FAIL%%:*}" "${FAKE_LLL_LOGIN_FAIL#*:}"
+  [ -n "$LLL_CONFIG_HOME" ] || { echo "fake-lll: login without LLL_CONFIG_HOME refused" >&2; exit 99; }
+  mkdir -p "$LLL_CONFIG_HOME/lll" && printf 'url = "%s"\ntoken = "%s"\n' "$url" "$token" > "$LLL_CONFIG_HOME/lll/lll.toml"
+  echo "logged in as fake-viewer"; exit 0
+fi
+if [ -n "$FAKE_LLL_REMOTE_URL" ] && [ "$LLL_URL" = "$FAKE_LLL_REMOTE_URL" ] && [ ! -f "${LLL_CONFIG_HOME:-/nonexistent}/lll/lll.toml" ]; then
+  diag 6 not_authenticated
+fi
 if [ "$noun" = "watch" ]; then
   after=""; prev=""; for a in "$@"; do [ "$prev" = "--after" ] && after="$a"; prev="$a"; done
   [ -n "$after" ] && [ -n "$FAKE_LLL_WATCH_REFUSE_AFTER" ] && diag 1 error
@@ -49,6 +85,6 @@ case "$noun $verb" in
     diag 3 not_found ;;
   "search "*) cat "$dir/search.json" ;;
   "doc view") echo "Body **markdown** of $3" ;;
-  "env "*) echo "LLL_URL=$LLL_URL LLL_TOKEN=${LLL_TOKEN:-unset} LLL_AUTO_UPDATE=$LLL_AUTO_UPDATE PWD=$PWD" ;;
+  "env "*) echo "LLL_URL=$LLL_URL LLL_TOKEN=${LLL_TOKEN:-unset} LLL_AUTO_UPDATE=$LLL_AUTO_UPDATE PWD=$PWD LLL_CONFIG_HOME=${LLL_CONFIG_HOME:-unset}" ;;
   *) echo "Error: unknown command: '$noun $verb'" >&2; diag 2 usage ;;
 esac

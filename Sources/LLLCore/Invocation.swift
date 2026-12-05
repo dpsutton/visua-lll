@@ -24,15 +24,38 @@ public struct Invocation: Equatable, Sendable {
 }
 
 /// Builds invocations for one machine: where `lll` is, the parent environment, the home directory.
+/// One builder per lll config home: `configHome` nil uses the machine's own lll login; a remote
+/// server added with a token gets `with(configHome:)` (decision D12).
 public struct LLLCommandBuilder: Sendable {
     public var executable: String
     public var baseEnvironment: [String: String]
     public var home: String
-    public init(executable: String, baseEnvironment: [String: String], home: String) {
-        self.executable = executable; self.baseEnvironment = baseEnvironment; self.home = home
+    /// When set, every invocation runs with `LLL_CONFIG_HOME` = this path (task 013).
+    public var configHome: String?
+    public init(executable: String, baseEnvironment: [String: String], home: String, configHome: String? = nil) {
+        self.executable = executable; self.baseEnvironment = baseEnvironment; self.home = home; self.configHome = configHome
+    }
+
+    /// The same builder for another config home (nil: the machine's own).
+    public func with(configHome: String?) -> LLLCommandBuilder {
+        fatalError("task 013")
+    }
+
+    /// `lll --json-errors config get KEY`, run IN `folder` (the working directory is the point:
+    /// lll reads the folder's .lll.toml). Same stripped environment as `make`, but NO `LLL_URL`
+    /// (it would outrank the file) and `LLL_CONFIG_HOME` only when `configHome` is set.
+    public func configGet(key: String, in folder: String) -> Invocation {
+        fatalError("task 013")
+    }
+
+    /// `lll --json-errors login --url URL --token -` from `home` (a neutral directory), token on stdin.
+    /// Same environment rules as `configGet` (no `LLL_URL`; `LLL_CONFIG_HOME` when set).
+    public func login(url: String) -> Invocation {
+        fatalError("task 013")
     }
 
     /// The general form. `team` nil means no `--team` flag (whoami and team list reject it).
+    /// Task 013: when `configHome` is set, the environment also gets `LLL_CONFIG_HOME` = configHome.
     public func make(apiURL: String, team: String?, _ arguments: [String]) -> Invocation {
         let strippedKeys: Set<String> = ["LLL_TOKEN", "LLL_TEAM", "LLL_WEB_URL", "LLL_SORT", "LLL_AGENT", "LLL_URL"]
         var environment = baseEnvironment.filter { !strippedKeys.contains($0.key) }
