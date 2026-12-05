@@ -41,9 +41,11 @@ BoardSession│                                                        ├─►
 
 | Event | Effects |
 |---|---|
-| any topic, any action, has `key` | `.appendActivity(event)`, `.refetch(key)` |
-| `issues` + `delete` | `.appendActivity(event)`, `.remove(issueID: record.id)` |
-| unknown topic or action, or empty `key` | `.appendActivity(event)` only if it decodes; otherwise nothing |
+| `issues` + `delete`, record id present | `.remove(issueID: record.id)` |
+| anything else with a non-empty `key` (unknown topics included) | `.refetch(key)` |
+| empty `key` | none |
+
+Every decoded event is also reduced as `.activity(event)` (the feed and `lastCursor`), independent of its effects.
 
 `BoardSession` executes `.refetch` as `lll issue view KEY --json`: success gives `.issueFetched(issue)`, exit 3 gives `.issueGone(key)`. Refetches are coalesced: keys collect for about 150 ms; at most 2 run at once; a key with a fetch in flight is marked dirty and fetched again afterwards, so results never apply out of order; more than 20 pending keys becomes one full snapshot instead.
 
@@ -75,7 +77,7 @@ func reduce(_ state: BoardState, _ event: BoardEvent) -> BoardState
 
 **Derived, pure:** `columns(state)` (issues by state), `sidebarSummary(state)` (in-progress, in-review, waiting-for-me, active bots), `attention(state)`. Rules (D6):
 
-- *waiting for me* = open issue that is `in-review` and I am its creator or assignee, or its claim holder is a bot I own; plus any issue with an open ask for me (field optional, absent in 1.9.0).
+- *waiting for me* = an `in-review` issue whose creator, assignee or claim holder is me or a bot I own (asks join this rule when lll ships them).
 - *active bots* = distinct claim holders whose member `kind == "bot"`; "mine" when `owner == me.id`.
 - Dock badge = sum of waiting-for-me over visible boards.
 

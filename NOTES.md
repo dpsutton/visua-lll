@@ -102,3 +102,13 @@ Verified so far:
 - task-004-base resolves to 760e9cd (director's base commit for the protected-file gate) — verified (`git rev-parse task-004-base`)
 
 Later: —
+
+## Task 004 — session result
+
+- Claim VIS-7 (start + claim) — verified (`lll issue start` printed "Started VIS-7"; claim printed "Claimed VIS-7 for bot-inkling")
+- Step 2 stubs (Connection, BoardState, BoardEvent, Effect, reduce/plan stubs): `swift build` green; commit f2e34f7
+- Step 3 implementation: reduce + plan in Sources/LLLCore/BoardReducer.swift; `swift test` green — 17 tests in 2 suites passed, including AcceptanceReducer (all 7 tests incl. recordedSessionFoldsToT1) and AcceptanceDecoding; commit 2921998
+- Step 4 `scripts/gate.sh 004` -> GATE-004-PASSED (build + test tail + protected-file checks + LLLCore-purity grep all passed)
+- Files added: Connection.swift, BoardState.swift, BoardEvent.swift, Effect.swift, BoardReducer.swift; NOTES.md — nothing else touched (protected files unchanged since task-004-base, verified by gate)
+
+Unverified beyond the acceptance test: nothing specific to this task — the recorded-session fold does exercise the snapshot/activity/dedup/cap paths end to end. Live watch behavior is task 005+, not in scope.

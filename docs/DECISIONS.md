@@ -43,7 +43,7 @@ On an event naming an issue, the app runs `lll issue view KEY --json` and replac
 
 ## D6. "Waiting for me" in v1
 
-An open issue counts when it is `in-review` and I am its creator or assignee, or its claim is held by a bot I own; or when it has an open ask addressed to me.
+An issue counts when it is `in-review` and its creator, assignee or claim holder is me or a bot I own; or (later) when it has an open ask addressed to me.
 
 - Why: lll 1.9.0 has no mentions, inbox or `--mine`; asks exist only in unreleased lll *(source)*, so those fields decode as optional and the rule switches on by itself when they appear.
 - "Me" is `lll whoami --json` for that server. Bots are members with `kind == "bot"`; mine when `owner == me.id`.

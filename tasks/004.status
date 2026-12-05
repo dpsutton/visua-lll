@@ -1,0 +1,30 @@
+PASSED
+task: tasks/004-state-reducer-plan.md
+worker_exit: 0 (124 = timed out)
+gate_exit: 0
+head: 2921998
+dirty: 2 files
+worker_log: .runs/004-20261205T162835.log
+--- worker log (tail)
+> build · thinkingmachines/Inkling-2-Mini
+Task 004 is done and in-review on the board. Summary:
+
+**What I did**
+- Read the task brief, PROTOCOL.md, the acceptance test, and the existing LLLCore models.
+- Added the "Task 004" section to NOTES.md and claimed VIS-7 (`lll issue start` + `claim`) — verified.
+- Step 2: created stubs — `Connection.swift`, `BoardState.swift`, `BoardEvent.swift`, `Effect.swift`, `BoardReducer.swift` — `swift build` green; committed as `f2e34f7`.
+- Step 3: implemented pure `reduce` and `plan` in `Sources/LLLCore/BoardReducer.swift` (snapshot replaces issues/members/me; issueFetched upserts; issueGone filters by key; issueRemoved deletes by id; activity dedupes by cursor, prepends, caps at `activityLimit` = 500, sets lastCursor; connection sets state; planner returns `.remove` for issues+delete with a recordID, `.refetch` for any other event with a non-empty key, `[]` otherwise). `swift test` green — 17 tests in 2 suites, all of `AcceptanceReducer` including `recordedSessionFoldsToT1`, and `AcceptanceDecoding`; committed as `2921998`.
+- Step 4: `scripts/gate.sh 004` ends with `GATE-004-PASSED` (protected-file checks and LLLCore-purity grep included). Commented on VIS-7 and set it to `in-review`.
+
+**What I could not verify**
+- No UI — this is a pure-core task; there is no view to check. The recorded-session fold does exercise the snapshot/activity/dedup/cap paths end to end.
+- Live watch behavior is out of scope (that's a BoardSession/process-runner task, later).
+
+Nothing was edited in protected files (`fixtures/`, the acceptance tests, TestSupport, Package.swift, etc.), and LLLCore contains no IO, clock reads, or globals — confirmed mechanically by the gate.
+--- gate output (tail)
+[1 / 9]
+Build complete! (0.27 sec)
+◇ Test coreVersionMatchesCore() started.
+✔ Test coreVersionMatchesCore() passed after 0.001 seconds.
+✔ Test run with 1 test in 0 suites passed after 0.001 seconds.
+GATE-004-PASSED

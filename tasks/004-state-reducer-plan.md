@@ -1,6 +1,6 @@
 # 004: BoardState, reduce, plan
 
-Status: todo · lll issue VIS-7 · review notes at the bottom
+Status: accepted · lll issue VIS-7 · review notes at the bottom
 
 ## Goal
 The pure heart of the app in `LLLCore`: the board state, the reducer that applies events to it, and the planner that turns a watch event into effects. A session recorded from real lll must fold to the recorded end snapshot.
@@ -89,4 +89,5 @@ Steps (each ends with a command you run and show):
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05: accepted at 2921998. Gate passed on the first run, about one minute of worker time, no questions. reduce and plan are 50 lines, pure. The recorded real session folds to snapshot-t1 with full `Issue` equality.
+- A precise spec plus a compiling director-owned test made this a one-shot. Next briefs also ship director-written signature stubs so the test compiles before hand-off.
