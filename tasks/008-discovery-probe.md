@@ -1,6 +1,6 @@
 # 008: Discovery and the visua-probe end-to-end check
 
-Status: todo · lll issue VIS-11 · review notes at the bottom
+Status: accepted · lll issue VIS-11 · review notes at the bottom
 
 ## Goal
 The app can find the `lll` binary, the servers this machine is logged in to, and their boards. A small headless executable, `visua-probe`, runs the whole data path against the REAL lll CLI and prints what the sidebar would show, so the path is proven before any UI exists.
@@ -113,4 +113,5 @@ If the probe shows a board that never leaves "connecting", or "offline" against 
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05: accepted at e0dd503. Gate passed first run, about two minutes, no questions. First proof against the real lll CLI: probe reports VIS and FIX live with the CLI's own issue counts and me = dan; under --watch the FIX count went 6, 7, 6 as the gate created and deleted an issue. Decision D4 (refetch on event) works end to end.
+- The screen cannot be captured from this session (no screen-recording permission), so task 010 adds a self-rendered window snapshot for director review.

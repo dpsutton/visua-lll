@@ -23,16 +23,14 @@ Dan is needed only for the "look at it" checklists on view tasks and for anythin
 - 005 (done) attention rules and sidebar summary; `Invocation` builder; login-file parser
 
 **M2 Client (`LLLClient`, tested with a fake `lll`)**
-- 006 `LLLRunner` and `WatchProcess` (one-shot commands; long-lived watch child)
-- 007 `BoardSession`: no-gap start, coalesced refetch, backoff, needs-login
-- 008 `Discovery`: servers from config files, boards from `team list`
+- 006 (done) `LLLRunner` and `WatchProcess` (one-shot commands; long-lived watch child)
+- 007 (done) `BoardSession`: no-gap start, coalesced refetch, backoff, needs-login
+- 008 (done) `Discovery` and `visua-probe`, proven against the real CLI
 
-**M3 App (`VisuaLLL`)** — first point where the app shows this board
-- 010 `AppModel` and the live sidebar (discovery, counts, live dot, ⌘1–9)
-- 011 board view (columns, cards)
-- 012 attention and activity views
-- 013 issue detail (comments, docs as Markdown)
-- 014 search (⌘K), keyboard navigation, Dock badge
+**M3 App (`VisuaLLL`)**
+- 010 `Workbench` model, live sidebar, board columns, Dock badge, self-snapshot mode — first point where the app shows this board
+- 011 attention and activity views, issue detail (comments, docs as Markdown)
+- 012 search (⌘K), keyboard navigation, hide and reorder boards
 
 **M4 Ship**
 - 015 bundling script: `VisuaLLL.app` with Info.plist and icon
