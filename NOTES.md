@@ -112,3 +112,9 @@ Later: —
 - Files added: Connection.swift, BoardState.swift, BoardEvent.swift, Effect.swift, BoardReducer.swift; NOTES.md — nothing else touched (protected files unchanged since task-004-base, verified by gate)
 
 Unverified beyond the acceptance test: nothing specific to this task — the recorded-session fold does exercise the snapshot/activity/dedup/cap paths end to end. Live watch behavior is task 005+, not in scope.
+
+## Task 005
+
+Plan: 1. Claim VIS-8. 2. Invocation.swift bodies -> `swift test --filter AcceptanceInvocation` -> commit. 3. Derived.swift bodies -> `swift test --filter AcceptanceDerived` -> fix failures one at a time -> commit. 4. `scripts/gate.sh 005` -> GATE-005-PASSED -> comment + in-review.
+
+Unsure of: nothing structural — the acceptance test pins exact values; the rules in the task file plus docs/DECISIONS.md D2/D3/D5/D6. Signatures fixed; only bodies change. Read first: both source files, AcceptanceDerivedTests.swift.
