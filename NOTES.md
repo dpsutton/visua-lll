@@ -13,3 +13,32 @@ Environment claims:
 Unsure of: whether `swift run` from a non-bundled terminal launch gets a regular activation policy without a bundle — handled by NSApplicationDelegate adaptor in the task brief (only fix). If launch check misbehaves (window not appearing but process alive), I will report the exact output and stop.
 
 Step 1 claims will be re-checked as I go.
+
+## Task 002
+
+Plan: Team FIX (scratch team) → Part 1 seed script (label, project, ≥5 issues across states/priorities/one with label+project/one child/one blocked, one claim, two comments, one linked decision doc) → Part 2 single-shot fixtures (stdout of each command as-is) + stderr last-lines for the two error fixtures → Part 3 recorded session under fixtures/sessions/basic (watcher in background, snapshot t0, 10 writes with event-line-by-line view capture, snapshot t1) → Acceptance block → VIS-5 in-review.
+
+Unsure of: exact stderr shape of `--json-errors` and the `watch:`/`watch: cursor` stderr lines (will look at real output); whether `--add-label` and `--renew` flags exist as named (will run and see); whether two comments/single events interleave (checked from real events.ndjson).
+
+Observed (filled in as commands run):
+- `lll team list --json` → envelope `{"items":[{accent,archived,emoji,id,key,name}],"page":1,"perPage":1,"totalItems":1,"totalPages":1}` (team VIS exists, name VIS). Verified (`lll team list --json`)
+- `lll whoami --json` → `{access,email,id,kind,mode,name,scope,server,team,token_source}`; bot-inkling kind `bot`, scope `all`, token_source `env:LLL_TOKEN`, server http://127.0.0.1:8090, team VIS. Verified (`lll whoami --json`)
+- `lll member list --json` → envelope with `items` = `[{email,id,kind,mode,name,owner,scope,workspace_role}]`: bot-fable, bot-inkling (both kind bot), dan (kind person). There is no `teams`/`team_keys` field in this server's enum record apparently — absent here; do not assume it. Verified (`lll member list --json`)
+- `lll --json-errors issue view FIX-99999 --json` (FIX does NOT exist) → stderr last line: `{"error":{"reason":"not_found","exit_code":3,"http_status":0,"server_code":"","output_failed":false,"recovery":""}}`, exit 3. Verified (`…`). This also means FIX-99999's not-found does not short-circuit differently for a missing team.
+- `LLL_URL=http://127.0.0.1:9 lll --json-errors issue list --json --team FIX` → stderr last line: `{"error":{"reason":"network_error","exit_code":1,"http_status":0,"server_code":"","output_failed":false,"recovery":""}}`, exit 1. Verified (`…`).
+- help surface: `lll issue --help` lists create/list/next/view/update/close/start/claim/release/delete/comment/watch/url/id/title/branch-name/pr/ref/link/unlink/block/unblock; `lll label create [NAME] [-c color] [--team] [--json]`; `lll project create [NAME] [--team]`; `lll doc create -s slug -t title [-k decision] [-b body] [--team] [--json]`; `lll doc list [--team] [--json]`; `lll search <text> [--team] [--json]`. Verified (`lll X --help`).
+
+Later: —
+
+## Task 002 — Questions
+
+Blocker (two attempts, identical output): team FIX cannot be created by this bot.
+```
+$ lll team create FIX -n "Fixtures"
+Error: Team management refused: creating, renaming, archiving or deleting a team needs a workspace Admin or a person holding the legacy all-team read-write grant, and bot-inkling is a bot or an owned identity, which cannot manage teams. Ask a workspace Admin.
+exit 4
+$ lll team create --key FIX -n "Fixtures"   (same error, exit 4)
+```
+`lll whoami` shows bot-inkling is `read-write, every team (server-wide)` access, kind `bot` — data access is fine, but team *creation* needs an Admin/legacy grant. Every Part 1/2/3 command uses `--team FIX`, so almost everything is blocked. Asking the director on VIS-5: create FIX via an Admin, or an alternate scratch approach.
+
+Carrying on with what does not depend on FIX: team-list, whoami, member-list, error-not-found, error-network fixtures (real output, cited below).

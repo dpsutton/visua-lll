@@ -1,0 +1,1 @@
+{"access":"read-write, every team (server-wide)","email":"bot-inkling@members.invalid","id":"4dt5zdglnip97fq","kind":"bot","mode":"rw","name":"bot-inkling","scope":"all","server":"http://127.0.0.1:8090","team":"VIS","token_source":"env:LLL_TOKEN"}
