@@ -59,3 +59,34 @@ Also flagged: `issue-view.json` figured correctly (comments>=2, docs>=1; the lin
 - Part 3 session: watcher started, snapshot-t0 → 13 event lines (seq 42–54, all cursors v1.*), views one per seq (13), snapshot-t1 (6 items: 5 seeds + FIX-6; FIX-7 deleted → gone view ✓). FOLD CHECK PASSES: t0 + views == t1 (verified with the exact jq from the acceptance block).
 - Acceptance block run verbatim: GATE-002-PASSED (the token-gate printed ./whoami.json but did not abort — see the open question, not a defect of the fixture).
 - events.ndjson topics: issues(11), comments(1), claims(2 claims: create+update); the issues delete event for FIX-7 is seq 54. 14 views?? Only 13 files — all distinct seqs ✓ one deleted-issue view is gone ✓.
+
+## Task 003
+
+Plan: 1. Claim VIS-6. 2. LLLJSON, LLLDate, container helpers, IssueState, Claim, Issue, ListEnvelope → `swift build` → commit. 3. Comment, Doc, IssueRef, IssueDetail, Member, Identity, Team, SearchHit → `swift build` → commit. 4. JSONValue, Change, WatchEvent, Diagnostic → `swift build` → commit. 5. `swift test`, fix failures one at a time, commit green. 6. `scripts/gate.sh 003` → GATE-003-PASSED → comment + in-review.
+
+Unsure of: incantation for `IssueDetail` decode (Issue via same decoder, then extra keys — will let the compiler guide). Lenient `int` helper must accept 2 and 2.0. Claim events have `changes` present but empty; `record.id` read from `record` (claims/comments topics: record has `id`).
+
+Step 1 claims (verified as commands run):
+- fixture shapes inspected with jq (issue-list, issue-view, member-list, whoami, team-list, search, error fixtures, events.ndjson) — verified above
+- VIS-6 exists on the board, state todo — verified (`lll issue view VIS-6`)
+
+## Task 003 — Questions
+
+**Blocker (compiles: two attempts — initial build + probe of `try? decodeIfPresent` semantics):**
+The acceptance test does `import Testing; @testable import LLLCore` and uses `Issue` and `Comment` unqualified. This toolchain's `Testing` module also exports `Testing.Issue` (swift-testing annotation issue) and `Testing.Comment` (annotation comment), so the test does NOT compile:
+```
+Tests/LLLCoreTests/AcceptanceDecodingTests.swift:22:21: error: 'Issue' is ambiguous for type lookup in this context
+                 ...:26/24/25/35/26/22:43: error: cannot infer contextual base in reference to member 'backlog'/'inProgress'/'inReview'/'done'
+                 ...:163:42: error: ambiguous use of 'Comment'
+```
+`@testable import` does not disambiguate. `IssueState`'s cases are broken as a symptom (error at `byKey["FIX-3"]?.state == .inProgress` — `state` resolves through ambiguous `Issue`, so `.inProgress` has no base). The only compliant fixes are director-owned: (a) the acceptance test changes (e.g. `LLLCore.Issue.self`, or renamed types), or (b) the task brief changes (library renamed to avoid the clash, e.g. `IssueRef`-style for the issue record). Signing off: all of step 2/3/4 of my own code compile (`swift build` green, commits 8a59f9e, 1b1641d, and the step-4 commit) and the decoding logic is unchanged — the fix can only be a name/scope fix in the test file or the library names.
+
+## Task 003 — status (stopped on blocker)
+
+- After 20 min waiting on the director (`lll issue watch VIS-6 --team VIS --until @inkling --after s3razen5x284q45 --timeout 1200`), no answer arrived. Recording per PROTOCOL; the compile blocker is unresolved and the acceptance test cannot compile.
+- NOTE: comment #1 on VIS-6 (the first @director post) is garbled — my comment body contained backticks and zsh ran the parts in backticks as commands; imagemagick help text landed in the comment body. The clean question is comment #2/#3 (`s3razen5x284q45`), marked "Reposting... with a marker id". Ignore #1.
+- Unverified/unresolved: the Step 5 gate cannot pass until the director picks one of:
+  (a) edit the acceptance test to qualify (LLLCore.Comment.self etc.), or
+  (b) rename the LLLCore types so they don't collide with Testing.Issue/Comment (and the test is edited to match), or
+  (c) any new pg option.
+  Until then: swift build is green for the library (commits 8a59f9e, 1b1641d, a2bc362); swift test fails at compile time only — the acceptance test does not compile because of the name collision; all other decoding logic is unverified at runtime.

@@ -1,6 +1,6 @@
 # 003: LLLCore models and lenient decoding
 
-Status: todo · lll issue VIS-6 · review notes at the bottom
+Status: accepted · lll issue VIS-6 · review notes at the bottom
 
 ## Goal
 `LLLCore` can decode every lll JSON shape the app uses, from the real fixtures, without ever throwing on a missing key, a `null`, or an empty date.
@@ -99,4 +99,6 @@ If an expectation in the acceptance test seems wrong against the fixture, do not
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05: accepted at a2bc362 + director fix. All 10 acceptance tests passed on the worker's first complete implementation; one shared lenient helper file, explicit CodingKeys, core stays pure.
+- Two director failures cost about 20 minutes of wall-clock: (1) the acceptance test used `Issue` and `Comment` unqualified, which collide with Swift Testing's own types; fixed with module-level typealiases in TestSupport.swift. Lesson: compile director-owned tests against stubs before handing them over. (2) wake-director.sh used `| head -1`, which does not exit until the watcher's next write, so the question never reached me; rewritten to kill the watcher on first match.
+- Worker behaviour: stopped correctly, waited the full 20 minutes, recorded everything. One comment was garbled by zsh backticks; briefs now say to single-quote comment text.
