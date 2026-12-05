@@ -179,3 +179,12 @@ Verified:
 - `.build/debug/visua-probe --watch 8` (background, no agent env): initial lines show FIX 6 issues / VIS 18, both live; created issue FIX-8 during the run, FIX line re-printed with 7 issues, deleted it, FIX line re-printed back with 6. Verified (.runs/probe-step4.out as shown above).
 - No leftover `lll --json-errors watch` children after the probe exits (pgrep). Verified.
 - Probe prints lines with keys sorted (JSONSerialization .sortedKeys), setvbuf line-buffered, data path through LLLClient with real server http://127.0.0.1:8090. Verified by the run above.
+
+## Task 008 — session result
+
+- Part A: Discovery.swift bodies (locateLLL, serverURLs, boards with withTaskGroup + indexed collection); `swift test --filter AcceptanceDiscovery` green (3 tests); commit a7d878d.
+- Part B: Probe.swift (steps 1-6, 8); `swift build && .build/debug/visua-probe | jq -c .` — server line ok with teams [FIX, VIS]; VIS + FIX boards both live, FIX 6 issues, VIS 18, me dan; commit 2a79ab2.
+- Part B step 7 hand-check: FIX issues 6 -> 7 (FIX-8 created) -> 6 (deleted) in the --watch output; commit ec910a6.
+- Step 5 `scripts/gate.sh 008` -> GATE-008-PASSED (3x swift test, 5 acceptance suites + real-lll probe + watch appear/disappear check + no leftover watch children). Gate output printed FIX 6 7 6 (one watch step per creation/deletion).
+
+Unverified beyond the acceptance test and the gate: none specific. The probe is a test tool; its output shape is pinned by the gate jq checks, not by a unit test (visual/human-facing output is the Dan review). No UI in this task.
