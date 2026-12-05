@@ -1,6 +1,6 @@
 # 001: package skeleton
 
-Status: todo · lll issue VIS-4 · review notes at the bottom
+Status: accepted · lll issue VIS-4 · review notes at the bottom
 
 ## Goal
 A SwiftPM package with the three targets from `docs/ARCHITECTURE.md`, two test targets with one passing test each, and an app that launches a window and shows up in the Dock and Cmd-Tab. No lll logic yet.
@@ -101,4 +101,6 @@ Done means: the Acceptance block passes and you have shown its output. Finish wi
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05: accepted. Gate rerun by director: GATE-001-PASSED (commits 37e9ec1, 6039ac5). Package.swift verbatim; placeholders only; AppKit only in the app delegate; NOTES.md marks verified/assumed.
+- Worker took two commits and no questions; brief length was right for this size of task.
+- Not verified by anyone yet: the window, Dock icon and Cmd-Tab entry (Dan: `swift run VisuaLLL`).

@@ -149,4 +149,4 @@ Done means: the Acceptance block passes and you have shown its output. Finish wi
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05: brief error. It told the worker to `lll team create FIX`; bots cannot manage teams (exit 4). Worker asked after two attempts, as instructed; director created FIX with the human identity. Lesson: verify every command in a brief with the worker's own identity.
