@@ -50,3 +50,12 @@ The accepted-mechanical gate printed `GATE-002-PASSED`, but the line
 printed `./whoami.json` (the RAW `lll whoami --json` output includes `"token_source":"env:LLL_TOKEN"` — the env var NAME, never the token). It did NOT abort the script (set -e does not treat a `! grep` failure as fatal under the `!` modifier here). Per the rules I cannot hand-edit the fixture ("real, unedited CLI output") and cannot weaken the gate. Question for the director (posted on VIS-5): is the env-var NAME acceptable in the fixture, or should whoami.json be captured differently (e.g. a different command/shape) if a literal `LLL_TOKEN` match becomes a genuine failure?
 
 Also flagged: `issue-view.json` figured correctly (comments>=2, docs>=1; the linked `fixture-decision` doc and two comments verified by inspection).
+
+## Task 002 — session result (verified)
+
+- Team FIX pre-existed by the director (bot-inkling cannot create teams); the script skips creation if it exists (verified: `lll team list --json` shows FIX "Fixtures").
+- Part 1 seeds: label bug, project Alpha, 5 issues across states (backlog/todo/in-progress/in-review/done) and priorities (high/urgent/medium/low/high); FIX-1 backlog-high + FIX-2 todo-urgent(label+project+blocked-by) + FIX-3 in-progress-medium (blocked by FIX-2) + FIX-4 in-review-low + FIX-5 done-high (child of FIX-1). FIX-2 claimed (bot-inkling), FIX-1 has 2 comments, FIX-1 → fixture-decision doc linked.
+- Part 2 fixtures: all 12 JSON/stderr files valid; issue-list has 5 items, 1 claimed, 1 with label_names, 1 with parent; issue-list-empty is empty with totalItems 0; issue-view comments>=2 and docs>=1; member-list has 2 bots; error fixtures match the required reason/exit codes.
+- Part 3 session: watcher started, snapshot-t0 → 13 event lines (seq 42–54, all cursors v1.*), views one per seq (13), snapshot-t1 (6 items: 5 seeds + FIX-6; FIX-7 deleted → gone view ✓). FOLD CHECK PASSES: t0 + views == t1 (verified with the exact jq from the acceptance block).
+- Acceptance block run verbatim: GATE-002-PASSED (the token-gate printed ./whoami.json but did not abort — see the open question, not a defect of the fixture).
+- events.ndjson topics: issues(11), comments(1), claims(2 claims: create+update); the issues delete event for FIX-7 is seq 54. 14 views?? Only 13 files — all distinct seqs ✓ one deleted-issue view is gone ✓.
