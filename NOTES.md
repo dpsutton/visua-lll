@@ -90,3 +90,15 @@ Tests/LLLCoreTests/AcceptanceDecodingTests.swift:22:21: error: 'Issue' is ambigu
   (b) rename the LLLCore types so they don't collide with Testing.Issue/Comment (and the test is edited to match), or
   (c) any new pg option.
   Until then: swift build is green for the library (commits 8a59f9e, 1b1641d, a2bc362); swift test fails at compile time only — the acceptance test does not compile because of the name collision; all other decoding logic is unverified at runtime.
+
+## Task 004
+
+Plan: 1. Claim VIS-7. 2. Connection, BoardState, BoardEvent, Effect + reduce/plan stubs that compile -> swift build -> commit. 3. Implement reduce and plan -> swift test -> fix -> commit green. 4. scripts/gate.sh 004 -> GATE-004-PASSED -> comment + in-review.
+
+Unsure of: nothing major — the acceptance test pins the API exactly. reduce/plan must be pure and small (~100 lines); watch recordedSessionFoldsToT1 and debug field-by-field if it fails.
+
+Verified so far:
+- VIS-7 exists on the board, state todo (`lll issue view VIS-7 --team VIS --json`)
+- task-004-base resolves to 760e9cd (director's base commit for the protected-file gate) — verified (`git rev-parse task-004-base`)
+
+Later: —
