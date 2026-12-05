@@ -44,17 +44,98 @@ public final class Workbench {
     /// Discovers boards and reconciles `entries`: new boards get a started session; boards that a
     /// reachable server no longer lists are stopped and removed; boards of an unreachable server are kept.
     /// Existing sessions are never recreated. Calls made while a refresh is running return at once.
-    public func refresh() async { fatalError("task 010") }
+    public func refresh() async {
+        if isRefreshing { return }
+        isRefreshing = true
+        defer { isRefreshing = false; hasRefreshed = true }
+
+        let builder: LLLCommandBuilder
+        if let override = builderOverride {
+            builder = override
+        } else {
+            guard let path = Discovery.locateLLL(environment: environment) else {
+                return   // lll not installed: hasRefreshed is set by the defer
+            }
+            builder = LLLCommandBuilder(executable: path, baseEnvironment: environment, home: home)
+        }
+        lllPath = builder.executable
+
+        let urls = urlsOverride ?? Discovery.serverURLs(environment: environment, home: home)
+        let servers = await Discovery.boards(urls: urls, builder: builder)
+        self.servers = servers
+
+        // Discovery-order reconcile: server by server (in urls order), teams in the server's order.
+        var kept: [Entry] = []
+        var keptIDs = Set<String>()
+        let answered = Set(servers.filter { $0.failure == nil }.map(\.url))
+        for server in servers where server.failure == nil {
+            for team in server.teams where !team.archived {
+                let board = BoardRef(apiURL: server.url, teamKey: team.key)
+                let name = team.name.isEmpty ? team.key : team.name
+                if let index = entries.firstIndex(where: { $0.ref.id == board.id }) {
+                    var entry = entries[index]
+                    entry.name = name
+                    kept.append(entry)
+                } else {
+                    let session = BoardSession(board: board, builder: builder)
+                    session.start()
+                    kept.append(Entry(ref: board, name: name, session: session))
+                }
+                keptIDs.insert(board.id)
+            }
+        }
+        // Entries whose server failed this time or is no longer in urls are kept as they are.
+        for entry in entries where !answered.contains(entry.ref.apiURL) {
+            kept.append(entry)
+        }
+        // Existing entries that a successful server no longer lists are dropped.
+        for entry in entries where answered.contains(entry.ref.apiURL) && !keptIDs.contains(entry.id) {
+            entry.session.stop()
+        }
+        self.entries = kept
+    }
 
     /// Display order: most `waitingForMe` first, then most recent `lastActivity` (nil last), then name.
-    public var sorted: [Entry] { fatalError("task 010") }
+    public var sorted: [Entry] {
+        entries.sorted { a, b in
+            let sa = sidebarSummary(a.session.state)
+            let sb = sidebarSummary(b.session.state)
+            if sa.waitingForMe != sb.waitingForMe { return sa.waitingForMe > sb.waitingForMe }
+            switch (sa.lastActivity, sb.lastActivity) {
+            case let (x?, y?):
+                if x != y { return x > y }
+            case (nil, nil):
+                break
+            case (nil, _?):
+                return false
+            case (_?, nil):
+                return true
+            }
+            return a.name < b.name
+        }
+    }
 
     /// Sum of `waitingForMe` over all entries (the Dock badge).
-    public var totalWaiting: Int { fatalError("task 010") }
+    public var totalWaiting: Int {
+        entries.reduce(0) { $0 + sidebarSummary($1.session.state).waitingForMe }
+    }
 
     /// `retry()` on every session that is `.needsLogin` or `.offline` (used when the app is re-activated).
-    public func retryStalled() { fatalError("task 010") }
+    public func retryStalled() {
+        for entry in entries {
+            switch entry.session.state.connection {
+            case .needsLogin, .offline:
+                entry.session.retry()
+            case .connecting, .live, .reconnecting:
+                break
+            }
+        }
+    }
 
     /// Stops every session (app quit).
-    public func stopAll() { fatalError("task 010") }
+    public func stopAll() {
+        for entry in entries {
+            entry.session.stop()
+        }
+    }
 }
