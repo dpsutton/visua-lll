@@ -1,0 +1,43 @@
+import Foundation
+
+/// A JSON value decoded losslessly. Used for watch-event `changes`, where
+/// `{"from": …, "to": …}` values are opaque JSON.
+public enum JSONValue: Equatable, Sendable, Decodable {
+    case null
+    case bool(Bool)
+    case number(Double)
+    case string(String)
+    case array([JSONValue])
+    case object([String: JSONValue])
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() {
+            self = .null
+            return
+        }
+        if let v = try? c.decode(Bool.self) {
+            self = .bool(v)
+            return
+        }
+        if let v = try? c.decode(Double.self) {
+            self = .number(v)
+            return
+        }
+        if let v = try? c.decode(String.self) {
+            self = .string(v)
+            return
+        }
+        if let v = try? c.decode([JSONValue].self) {
+            self = .array(v)
+            return
+        }
+        if let v = try? c.decode([String: JSONValue].self) {
+            self = .object(v)
+            return
+        }
+        // Unreachable for valid JSON (decodeNil/object/array cannot fail);
+        // stay lenient and treat the impossible combination as null.
+        self = .null
+    }
+}
