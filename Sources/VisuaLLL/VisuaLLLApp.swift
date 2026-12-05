@@ -52,14 +52,17 @@ struct RootView: View {
         HStack(spacing: 0) {
             SidebarView(workbench: workbench, selection: $selection)
                 .frame(width: 264)
-            Rectangle()
-                .fill(Palette.line)
+                .frame(maxHeight: .infinity)
+            Palette.line
                 .frame(width: 1)
+                .frame(maxHeight: .infinity)
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Palette.canvas)
         }
         .preferredColorScheme(.dark)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Palette.canvas)
         .frame(minWidth: 1060, minHeight: 660)
         .task { await onAppear() }
         .onChange(of: scenePhase) { _, phase in

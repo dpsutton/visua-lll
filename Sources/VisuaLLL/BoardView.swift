@@ -108,9 +108,9 @@ struct ColumnView: View {
                     .foregroundStyle(Palette.muted)
                 Spacer()
             }
-            Rectangle()
-                .fill(Palette.line)
+            Palette.line
                 .frame(height: 1)
+                .frame(maxWidth: .infinity)
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     ForEach(column.issues, id: \.id) { issue in

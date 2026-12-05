@@ -89,18 +89,24 @@ struct SidebarView: View {
     // MARK: - Footer
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("\(workbench.servers.count) server\(workbench.servers.count == 1 ? "" : "s") · \(liveBoards) of \(workbench.sorted.count) live")
-                .font(.caption2)
-                .foregroundStyle(Palette.muted)
-            Text(footerVersionLine)
-                .font(.caption2)
-                .foregroundStyle(Palette.muted)
+        VStack(spacing: 0) {
+            Palette.line
+                .frame(height: 1)
+                .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(workbench.servers.count) server\(workbench.servers.count == 1 ? "" : "s") · \(liveBoards) of \(workbench.sorted.count) live")
+                    .font(.caption2)
+                    .foregroundStyle(Palette.muted)
+                Text(footerVersionLine)
+                    .font(.caption2)
+                    .foregroundStyle(Palette.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 10)
+            .padding(.bottom, 14)
+            .padding(.horizontal, 20)
         }
-        .padding(.top, 10)
-        .padding(.bottom, 14)
-        .padding(.horizontal, 20)
-        .overlay(Rectangle().fill(Palette.line).frame(height: 1).frame(maxWidth: .infinity), alignment: .top)
+        .frame(maxWidth: .infinity)
     }
 
     private var footerVersionLine: String {
