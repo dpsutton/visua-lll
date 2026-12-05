@@ -70,3 +70,11 @@ An issue counts when it is `in-review` and its creator, assignee or claim holder
 ## D10. Read-only in v1
 
 No claim, comment or close from the app. It keeps the app free of write paths and of `LLL_AGENT` questions; the web board and CLI already do writes.
+
+## D11. Dark only, in mb-env Workbench's style (Dan, 2026-12-05)
+
+The app forces a dark appearance and uses mb-env Workbench's palette and layout idiom (`docs/DESIGN.md`): a fixed-width custom sidebar of roomy rows instead of `NavigationSplitView` + `List`.
+
+- Why: Dan's first look at the system-styled window found the sidebar cramped (board names truncated to one letter) and asked for dark mode sooner; he pointed at mb-env as the look he already uses and likes.
+- Why custom instead of system sidebar: `List` rows in a split-view sidebar are squeezed by the system and cannot take the bordered-card styling.
+- Revisit: a light variant only if someone asks for it.
