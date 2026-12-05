@@ -81,13 +81,19 @@ runLoop():
         let passedCursor = state.lastCursor
         let w = WatchProcess(builder.watch(board, after: passedCursor)); watch = w
         var exit: (code: Int32, diagnostic: Diagnostic?) = (-1, nil)
+        var snapshotDone = false          // per round
+        var early: Set<String> = []       // keys from events that arrived before this round's snapshot
         for await output in w.start() {
             if Task.isCancelled { break }
             switch output {
             case .status(.ready):
                 // Take the snapshot while the watch is already running. Outputs that arrive meanwhile
                 // simply wait in the AsyncStream, so nothing is missed (the no-gap start).
-                if await takeSnapshot() { attempt = 0; apply(.connection(.live)) }
+                if await takeSnapshot() {
+                    attempt = 0; snapshotDone = true
+                    apply(.connection(.live))
+                    if !early.isEmpty { pending.formUnion(early); early.removeAll(); scheduleFlush() }
+                }
                 else { w.stop() }   // snapshot failed: end this watch; the exit handling below backs off
             case .status(.reconnecting), .status(.reconnectFailed):
                 apply(.connection(.reconnecting))
@@ -100,7 +106,8 @@ runLoop():
                 for effect in plan(event) {
                     switch effect {
                     case .remove(let id): apply(.issueRemoved(id: id))
-                    case .refetch(let key): pending.insert(key); scheduleFlush()
+                    case .refetch(let key):
+                        if snapshotDone { pending.insert(key); scheduleFlush() } else { early.insert(key) }
                     }
                 }
             case .undecodable:
@@ -146,6 +153,8 @@ scheduleFlush(): if flushTask is not nil, return. Otherwise
         flushTask = nil
     }
 Keys that arrive while a flush is running are picked up by the same while loop, so refetches never overlap and never apply out of order.
+
+Why `early`: stdout (events) and stderr (the "watch: ready" line) are separate pipes, so events can reach you BEFORE `.status(.ready)`. A refetch applied before the snapshot would be wiped out when the snapshot replaces all issues. So until this round's snapshot is done, event keys are only remembered, and they are refetched right after the snapshot. The activity feed is updated either way.
 
 Notes that prevent the usual mistakes:
 - `Task { }` created inside a @MainActor method runs on the main actor; do not write `Task.detached` and do not add `@MainActor in` everywhere.
