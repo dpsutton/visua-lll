@@ -194,3 +194,22 @@ Unverified beyond the acceptance test and the gate: none specific. The probe is 
 Plan: 1. Claim VIS-12. 2. Part A (Workbench.swift bodies) -> `swift test --filter AcceptanceWorkbench` -> commit. 3. App + SidebarView (placeholder detail) -> `swift build` -> launch check -> commit. 4. BoardView + IssueCard -> `swift build` -> commit. 5. Snapshot mode; run snapshot; show size -> commit. 6. `scripts/gate.sh 010` -> GATE-010-PASSED -> comment + in-review.
 
 Unsure of: nothing structural — recipes are given verbatim in the task prompt; the director-owned acceptance test pins Workbench behavior; AppKit/SwiftUI details are small. Note: the gate greps Sources/VisuaLLL and fails on Process(, LLLRunner, WatchProcess, FileManager, JSONDecoder, LLLJSON, Timer, DispatchQueue — so VisuaLLL target is views + @main App only. Env for tests: CI-ish default; app must use the machine's own lll login (no agent-inkling.env sourcing for the snapshot run).
+
+## Task 010 — session result
+
+- Step 2 (Part A): Workbench.swift bodies — `refresh()` (early return while refreshing; lll path locate; `servers` captured; discovery-order reconcile: keep or create per team, name = team.name or key, stop+drop dropped entries, keep failed/absent servers' entries as-is, defer sets hasRefreshed); `sorted` (waitingForMe desc, lastActivity desc nil-last, name asc); `totalWaiting` (sum); `retryStalled` (.needsLogin/.offline); `stopAll`. `swift test --filter AcceptanceWorkbench` green (5/5); commit 0279142.
+- Step 3+4 (Part B): app skeleton — `VisuaLLLApp.swift` (App + RootView + AppDelegate with activation policy .regular + applicationShouldTerminateAfterLastWindowClosed = true; WindowGroup "visua-lll" with .defaultSize 1200x760; NavigationSplitView(balanced); `.task` refresh + SELECT-first (or VIS in snapshot mode); scenePhase .active → retryStalled + refresh; Dock badge from totalWaiting; stopAll on NSApplication.willTerminateNotification; ⌘R Refresh Boards + ⌘1-9 boards in `CommandMenu("Boards")`), `SidebarView.swift` (rows: connection dot with help text, name + team key secondary, "N in progress · N in review" caption + cpu + bot names, trailing accent capsule when waitingForMe > 0; empty-state reason block: lll missing / no servers / each failed server URL + reason), `BoardView.swift` (header: name + team key + ConnectionDot + connection text + issue count; needsLogin/offline banners; ScrollView(.horizontal) of 260pt columns with LazyVStack of IssueCards; 5 columns Backlog/Todo/In Progress/In Review/Done), `IssueCard.swift` (rounded card, monospaced key, priority mark (1 red), lock.fill when blocked, `.lineLimit(3)` title, caption assignee + claimed: capsule + agent cpu label + label capsules, `.help(title)`), `Snapshot.swift` (parses `--snapshot path [--snapshot-after SECONDS]`, renders first visible window via `bitmapImageRepForCachingDisplay(in:)` + `cacheDisplay(in:to:)` + `NSBitmapImageRep` PNG + `Data.write(to:)`, `workbench.stopAll()` then exit(0); any failure exit(2)).
+- Launch check + snapshot check: `.build/debug/VisuaLLL --snapshot .runs/try.png --snapshot-after 6` → exit 0, 2400x1520 px (1200x760 @2x), 177 KB; no leftover watch children; visua-probe: FIX 6 / VIS 18, me dan, bot-inkling, both live — matches the app's sidebar/board.
+- Step 6: `scripts/gate.sh 010` → GATE-010-PASSED (3x swift test; all acceptance suites incl. AcceptanceWorkbench dead green; snapshot exit 0, >30 KB PNG, pixelWidth 2400; no leftovers; protected files untouched).
+- Verified: `git diff --quiet task-010-base HEAD -- $protected` empty. NOT verified: everything visual (window widths, colors, dark mode, ⌘1-9/⌘R behavior, Dock badge number, sidebar selection) — all need Dan.
+
+Notes/decisions:
+- SIGTERM/SIGKILL does not clean up watch children (stopAll runs from `NSApplication.willTerminateNotification` / ⌘Q); the gate's killer task + pgrep safety net catches stuck runs. ⌘Q inside the app is clean.
+- Snapshot mode exits via exit(0) at the end of its Task — the app never re-enters the main run loop. Good for the `wait $ap` pattern in the gate.
+- App uses the machine's own lll login; no agent-inkling.env anywhere.
+
+## Later
+- Attention view + activity view (task 011): waiting/mine/bots; the watch-event feed.
+- ⌘1-3 view switching, ⌘K search, issue detail (tasks 012+).
+- Settings/hide-or-reorder boards.
+- Menu bar extra (explicit NOT in this task).
