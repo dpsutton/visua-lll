@@ -1,6 +1,6 @@
 # 011: visual pass (dark, mb-env Workbench style)
 
-Status: todo · lll issue VIS-19 · review notes at the bottom
+Status: accepted · lll issue VIS-19 · review notes at the bottom
 
 ## Goal
 The window looks like `docs/DESIGN.md`: dark only, a roomy fixed-width custom sidebar, bordered panel cards. No behaviour changes.
@@ -98,4 +98,6 @@ A SwiftUI "unable to type-check this expression in reasonable time" error: split
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05: accepted at b26f5cb. Gate passed first run, about six minutes, no questions. Director viewed `.runs/011-board.png`: matches DESIGN.md (wide sidebar with full names, counts, bot line, mint badges; dark canvas; panel cards; blocked lock on VIS-17).
+- Defects seen in the snapshot, carried into task 012: the sidebar/detail rule is bright white instead of Palette.line; the sidebar footer rule stops halfway.
+- Observation: five 280 pt columns do not fit a 1280 pt window, so In Review and Done need a horizontal scroll. Consider narrower or flexible columns later.
