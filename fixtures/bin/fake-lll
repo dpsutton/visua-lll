@@ -7,6 +7,7 @@
 #   FAKE_LLL_BIG         N   `team list` prints N kilobytes on stdout AND on stderr, then exits 0
 #   FAKE_LLL_EVENTS      file of NDJSON lines for `watch` (default: $FAKE_LLL_DIR/sessions/basic/events.ndjson)
 #   FAKE_LLL_WATCH_EXIT  "CODE:REASON"  after the events, `watch` prints a diagnostic and exits; unset: stays up until killed
+#   FAKE_LLL_WATCH_REFUSE_AFTER 1   `watch --after …` fails at once with exit 1, reason "error" (a refused cursor)
 #   FAKE_LLL_WATCH_NOISE 1   `watch` also prints a realtime lost/reconnected pair and one non-JSON stdout line
 here="$(cd "$(dirname "$0")" && pwd)"
 dir="${FAKE_LLL_DIR:-$here/..}"
@@ -15,8 +16,9 @@ diag() { echo "Error: fake failure" >&2; echo "{\"error\":{\"reason\":\"$2\",\"e
 [ "$1" = "--json-errors" ] && shift
 noun="$1"; verb="$2"
 if [ "$noun" = "watch" ]; then
-  echo "watch: ready (query subscription accepted)" >&2
   after=""; prev=""; for a in "$@"; do [ "$prev" = "--after" ] && after="$a"; prev="$a"; done
+  [ -n "$after" ] && [ -n "$FAKE_LLL_WATCH_REFUSE_AFTER" ] && diag 1 error
+  echo "watch: ready (query subscription accepted)" >&2
   echo "watch: cursor ${after:-v1.fake.41}" >&2
   events="${FAKE_LLL_EVENTS:-$dir/sessions/basic/events.ndjson}"
   if [ -n "$FAKE_LLL_WATCH_NOISE" ]; then
@@ -41,7 +43,7 @@ case "$noun $verb" in
   "member list") cat "$dir/member-list.json" ;;
   "issue list") cat "$dir/issue-list.json" ;;
   "issue view")
-    f="$dir/views/$3.json"
+    f="$dir/fake-views/$3.json"
     [ -f "$f" ] && cat "$f" && exit 0
     [ "$3" = "FIX-1" ] && [ -f "$dir/issue-view.json" ] && cat "$dir/issue-view.json" && exit 0
     diag 3 not_found ;;

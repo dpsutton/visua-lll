@@ -47,7 +47,7 @@ BoardSession│                                                        ├─►
 
 Every decoded event is also reduced as `.activity(event)` (the feed and `lastCursor`), independent of its effects.
 
-`BoardSession` executes `.refetch` as `lll issue view KEY --json`: success gives `.issueFetched(issue)`, exit 3 gives `.issueGone(key)`. Refetches are coalesced: keys collect for about 150 ms; at most 2 run at once; a key with a fetch in flight is marked dirty and fetched again afterwards, so results never apply out of order; more than 20 pending keys becomes one full snapshot instead.
+`BoardSession` executes `.refetch` as `lll issue view KEY --json`: success gives `.issueFetched(issue)`, exit 3 gives `.issueGone(key)`. Refetches are coalesced: keys collect for about 150 ms, then are fetched one at a time; keys arriving meanwhile join the same pass, so results never apply out of order; more than 20 pending keys becomes one full snapshot instead.
 
 **No-gap start.** Spawn the watch first; wait for `watch: ready` on its stderr; then take the snapshot. Events that arrive meanwhile queue and are planned after `.snapshot` is applied. Refetching is idempotent, so overlap is harmless.
 
@@ -85,14 +85,14 @@ func reduce(_ state: BoardState, _ event: BoardEvent) -> BoardState
 
 | Situation | Signal | Response |
 |---|---|---|
-| Start | — | spawn watch (with `--after lastCursor` if set); on `watch: ready` take snapshot if none yet; `.live` |
+| Start and every restart | — | spawn watch (with `--after lastCursor` if set, which refills the activity feed); on `watch: ready` take a fresh snapshot; `.live` |
 | Stream hiccup, CLI retrying | stderr `realtime: … reconnecting` / `reconnected` | `.reconnecting` / `.live`; nothing else |
 | Watch exits, network or server error | exit 1, reason `network_error` or `server_error` | `.offline`; respawn after 1, 2, 4 … 60 s (with jitter), keeping `lastCursor` |
 | Watch exits, cursor refused | exit 1 reason `error`, or exit 2, when `--after` was passed | drop `lastCursor`, respawn, full snapshot |
 | Not authenticated | exit 6 (with or without a diagnostic) | `.needsLogin`; no retry until the user retries or the app is re-activated |
 | App quits or board removed | — | `terminate()` the child |
 
-Backoff resets after 30 s of `.live`. No timers run while `.live`: the app is driven only by pipe readability, so idle CPU is the child's 30 s keepalive. Stdout is read line by line; a line that fails to decode is counted and skipped, never fatal.
+Backoff resets after a successful snapshot. No timers run while `.live`: the app is driven only by pipe readability, so idle CPU is the child's 30 s keepalive. Stdout is read line by line; a line that fails to decode is counted and skipped, never fatal.
 
 **Ten boards** means ten idle `lll watch` children plus short-lived one-shot commands. Sessions for hidden boards are not started. If measurement (last task) shows the children are too heavy, the fallback is to watch only recently active boards and snapshot the rest on selection.
 

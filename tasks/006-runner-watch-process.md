@@ -1,6 +1,6 @@
 # 006: LLLRunner and WatchProcess
 
-Status: todo · lll issue VIS-9 · review notes at the bottom
+Status: accepted · lll issue VIS-9 · review notes at the bottom
 
 ## Goal
 `LLLClient` can run a one-shot `lll` command and can own a long-lived `lll watch` child, both tested against `fixtures/bin/fake-lll`. Plus two small pure helpers in `LLLCore` (stderr status parsing, line splitting).
@@ -136,4 +136,5 @@ If a failure survives two attempts, ask the director with the test name and the 
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05: accepted at 152aab8. Gate passed first run (suite x5, no leftover processes), about two minutes of worker time, no questions. Giving the recipes verbatim worked: the worker used them as written.
+- Worker's own caveat, kept: nothing tests a watch child flooding stderr alone. Low risk (readabilityHandler drains both pipes).
