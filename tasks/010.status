@@ -1,0 +1,30 @@
+PASSED
+task: tasks/010-workbench-sidebar-board.md
+worker_exit: 0 (124 = timed out)
+gate_exit: 0
+head: ca7e2f0
+dirty: 1 files
+worker_log: .runs/010-20261205T165101.log
+--- worker log (tail)
+Task 010 is done — `GATE-010-PASSED`, VIS-12 moved to in-review.
+
+**What was built**
+- `Sources/LLLClient/Workbench.swift` — refresh/reconcile (discovery-order reconcile, keep or create per server/team, stop+drop removed boards, keep failed/absent servers' boards, early-return while refreshing), `sorted` (waiting-for-me desc, last activity desc nil-last, name asc), `totalWaiting`, `retryStalled`, `stopAll`. `AcceptanceWorkbench` green (5/5).
+- `Sources/VisuaLLL/` — views only, no process/file/JSON logic: `VisuaLLLApp.swift` (App + RootView + `AppDelegate`; `WindowGroup` 1200×760, `.task` refresh + select first/VIS, scenePhase `.active` → retryStalled+refresh, Dock badge from `totalWaiting`, stopAll on willTerminate, ⌘R Refresh + ⌘1–9 boards), `SidebarView.swift` (live rows: connection dot + help text, name, team key, in-progress/in-review + bot names, trailing waiting capsule — plus the "why no boards" empty state), `BoardView.swift` (header + count, needsLogin/offline banners, horizontal ScrollView of five 260pt columns), `IssueCard.swift` (monospaced key, priority marks, blocked lock, line-limited title, caption assignee + `claimed:` capsule + agent + label capsules), `Snapshot.swift` (`--snapshot` PNG of the first visible window, VIS pre-selected, stopAll + exit(0)).
+
+**Verified myself**
+- Gate passes end-to-end (3× `swift test` over all acceptance suites, input 1200×760 PNG at 2x scale, 180 KB, no leftover `lll --json-errors watch` children, protected files untouched).
+- Data matches the CLI: FIX 6 issues/1 waiting/1 inProgress/bot-inkling; VIS 18/0/1/bot-inkling — the sidebar and board show the same.
+- Launch check and snapshot both exit 0.
+
+**Could not verify (all visual, needs Dan)**
+- Everything on screen: sidebar row spacing/colors, empty-right area layout, dark mode, ⌘1/⌘2 selection, ⌘R refresh, Dock badge number, needsLogin/offline banners actually rendering while the boards are up, the snapshot PNG look. Also the app does not clean up watch children on SIGTERM/SIGKILL (stopAll runs from `willTerminate`/⌘Q only) — noted in NOTES.md.
+
+Note: since the task file marked "App" as needing a placeholder detail at step 3, I went ahead and landed the board view in the same commit — the acceptance gate is what decides.
+--- gate output (tail)
+[1 / 11]
+Build complete! (0.27 sec)
+✔ Test run with 29 tests in 6 suites passed after 2.468 seconds.
+bash: line 21:  9780 Terminated: 15          ( sleep 25; kill $ap 2> /dev/null )
+  pixelWidth: 2400
+GATE-010-PASSED

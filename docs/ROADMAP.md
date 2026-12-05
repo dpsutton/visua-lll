@@ -28,10 +28,11 @@ Dan is needed only for the "look at it" checklists on view tasks and for anythin
 - 008 (done) `Discovery` and `visua-probe`, proven against the real CLI
 
 **M3 App (`VisuaLLL`)**
-- 010 `Workbench` model, live sidebar, board columns, Dock badge, self-snapshot mode — first point where the app shows this board
-- 011 attention and activity views, issue detail (comments, docs as Markdown)
-- 012 search (⌘K), keyboard navigation, hide and reorder boards
+- 010 (done) `Workbench` model, live sidebar, board columns, Dock badge, self-snapshot mode — first point where the app shows this board
+- 011 visual pass: dark, mb-env Workbench style (`docs/DESIGN.md`)
+- 012 attention and activity views, issue detail (comments, docs as Markdown)
+- 013 search (⌘K), keyboard navigation, hide and reorder boards
 
 **M4 Ship**
-- 015 bundling script: `VisuaLLL.app` with Info.plist and icon
-- 016 resource measurement with 10 boards; numbers recorded; README for Bryan
+- 014 bundling script: `VisuaLLL.app` with Info.plist and icon
+- 015 resource measurement with 10 boards; numbers recorded; README for Bryan

@@ -1,6 +1,6 @@
 # 010: Workbench, live sidebar and board view
 
-Status: todo · lll issue VIS-12 · review notes at the bottom
+Status: accepted · lll issue VIS-12 · review notes at the bottom
 
 ## Goal
 The app shows real boards. A sidebar lists every discovered board with a live dot and counts; selecting one shows its issues in columns by state. The Dock badge shows the total waiting for me. The app can render its own window to a PNG so the result can be reviewed without a person at the screen.
@@ -144,4 +144,6 @@ A SwiftUI compile error that survives two attempts ("unable to type-check this e
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05: accepted at ca7e2f0. Gate passed first run, about five minutes, no questions. Dan ran it and saw the VIS board live.
+- Dan's feedback: sidebar cramped (names truncated to one letter by the system sidebar), wants dark mode. Answered by docs/DESIGN.md, decision D11 and task 011.
+- Self-snapshot mode works (2400 px wide PNG), so later UI tasks can be reviewed by the director.
