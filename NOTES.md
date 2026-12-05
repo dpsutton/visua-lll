@@ -147,3 +147,18 @@ Unsure of: nothing structural — recipes are given in the task prompt verbatim;
 One code style note: `let diagnostic = Diagnostic.parse(...)` in the stderr JSON-line branch is intentionally discarded (kept as `let _`) — the diagnostic lines are stored as raw lines and re-parsed at .exited time.
 
 Unverified beyond the acceptance tests: nothing specific — the two director-owned suites pin every behavior (parsing, byte-splitting, runner exit codes/diagnostics/env/large-output/no-exec, stream delivery/.exited-once/diagnostic parse/stop/stopBeforeStart). Line-splitting and ordering are asserted by the tests; there is no test for a watch child that writes >64 KB on stderr only, nor for simultaneous stdout+stderr bursts (the tests pin the common shapes; no deeper process-lifecycle guarantees beyond the three completion conditions are claimed).
+
+## Task 007
+
+Plan: 1. Claim VIS-10. 2. Part A (Backoff) + Part B (BoardClient) -> `swift test --filter AcceptanceBoardClient` -> commit. 3. Part C start/stop/runLoop/takeSnapshot (ignore .refetch) -> `swift build` -> commit. 4. scheduleFlush -> `swift test --filter AcceptanceBoardSession` -> commit. 5. `scripts/gate.sh 007` -> GATE-007-PASSED -> comment + in-review.
+
+Unsure of: nothing structural — design given verbatim in the task prompt; director-owned acceptance test pins the behavior (watch starts, backoff, refetch coalescing, refused-cursor drop). Read first: the three stub files, AcceptanceSessionTests.swift, LLLRunner/WatchProcess/Invocation/BoardReducer.
+
+## Task 007 — session result
+
+- Claim VIS-10 (start + claim) — verified ("Started VIS-10" / "Claimed VIS-10 for bot-inkling")
+- Step 2 Part A/B: Backoff.delay (max(1, attempt), min(60, 2^(attempt-1))); BoardClient (shared decodeOrFailure helper; allIssues paginates, members/whoami/search decode ListEnvelope items, issueDetail(issue key) maps exit 3 -> .success(nil), docBody returns raw UTF-8 body). `swift test --filter AcceptanceBoardClient` green (3 tests); commit 4a97a75
+- Step 3 Part C: BoardSession — @MainActor loop with per-round snapshotFailure reset, early-key hold, takeSnapshot (members/whoami failures degrade to empty list/nil), scheduleFlush (staleness-safe via generation counter), backoff with refused-cursor drop, needsLogin short-circuit. `swift test --filter AcceptanceBoardSession` green (6 tests, 2.6 s); commit 647810a
+- Step 4: `scripts/gate.sh 007` -> GATE-007-PASSED (5 runs, all suites, no leftover processes, protected files unchanged, LLLClient restrictions and LLLCore purity pass)
+
+Unverified beyond the acceptance tests: nothing specific — the acceptance suites pin snapshot/live/events/backoff/resume/refused-cursor/needsLogin/snapshot-failure/refetch coalescing exactly; generation counter is defensive (avoids a stale flush task clobbering a fresh one after retry). No visual/human-facing behavior to verify (no UI in this task).
