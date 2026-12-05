@@ -128,3 +128,22 @@ Unsure of: nothing structural — the acceptance test pins exact values; the rul
 - Step 4: `scripts/gate.sh 005` -> GATE-005-PASSED (build + all 4 acceptance suites + protected-file/purity/public-declaration checks)
 
 Unverified beyond the acceptance tests: nothing new — the acceptance test pins every function exactly; `activeBots` also uses a private Entry helper so sorting has the issue number available (BotActivity carries no number). Behavior untested beyond the acceptance test: empty/edge config parses (e.g. empty url value skipped; key-only lines with no `=` skipped — intentional, matching "tiny line-based reader"), `priorityRank` fallback for priorities outside 0..4 (ranked with 0, sorted last).
+
+## Task 006
+
+Plan: 1. Claim VIS-9. 2. Part A (WatchStatus.swift bodies) -> `swift test --filter AcceptanceWatchStatus` -> commit. 3. Part B (LLLRunner.swift body) -> `swift test --filter AcceptanceRunner` -> commit. 4. Part C (WatchProcess.swift bodies) -> `swift test --filter AcceptanceWatchProcess` -> commit. 5. `scripts/gate.sh 006` -> GATE-006-PASSED -> comment + in-review.
+
+Unsure of: nothing structural — recipes are given in the task prompt verbatim; the three stub files, the two acceptance tests, the fake-lll header and this session's rules decide the details. Protected files: Package.swift, fixtures/, Tests/LLLCoreTests/Acceptance*.swift, Tests/LLLClientTests/AcceptanceProcessTests.swift, Tests/LLLCoreTests/TestSupport.swift, scripts/, tasks/PROTOCOL.md.
+
+## Task 006 — session result
+
+- Claim VIS-9 (start + claim) — verified ("Started VIS-9" / "Claimed VIS-9 for bot-inkling")
+- Fake by hand — verified (`fixtures/bin/fake-lll team list --json` -> exit 0, envelope with 2 items; `FAKE_LLL_WATCH_EXIT=1:network_error … watch --json` -> ready/cursor lines, then "Error: fake failure" + JSON diagnostic, exit 1)
+- Step 2 Part A: WatchStatus.swift bodies (parse + LineBuffer); `swift test --filter AcceptanceWatchStatus` green (2 tests); commit 91b1790
+- Step 3 Part B: LLLRunner.swift body (both pipes read concurrently, then waitUntilExit); `swift test --filter AcceptanceRunner` green (6 tests, incl. 300 KB both pipes and 12-at-once); commit 09e7922
+- Step 4 Part C: WatchProcess.swift bodies (serial-queue state, AsyncStream plan, EOF->finish()->outDone/errDone, terminationHandler, .exited last); `swift test --filter AcceptanceWatchProcess` green (5 tests, incl. stopEndsALongRunningWatch); commit e947614
+- Step 5: `scripts/gate.sh 006` -> GATE-006-PASSED (5 runs, all six acceptance suites green; no leftover fake-lll/sleep processes; protected files unchanged since task-006-base; no stubs remain; LLLCore purity and LLLClient restrictions pass)
+
+One code style note: `let diagnostic = Diagnostic.parse(...)` in the stderr JSON-line branch is intentionally discarded (kept as `let _`) — the diagnostic lines are stored as raw lines and re-parsed at .exited time.
+
+Unverified beyond the acceptance tests: nothing specific — the two director-owned suites pin every behavior (parsing, byte-splitting, runner exit codes/diagnostics/env/large-output/no-exec, stream delivery/.exited-once/diagnostic parse/stop/stopBeforeStart). Line-splitting and ordering are asserted by the tests; there is no test for a watch child that writes >64 KB on stderr only, nor for simultaneous stdout+stderr bursts (the tests pin the common shapes; no deeper process-lifecycle guarantees beyond the three completion conditions are claimed).
