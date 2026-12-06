@@ -188,10 +188,12 @@ final class TempDir: @unchecked Sendable {
         // http://r:3 answers only from a config home that holds a login (fake's FAKE_LLL_REMOTE_URL)
         let w = bench(tmp, ["FAKE_LLL_REMOTE_URL": "http://r:3", "FAKE_LLL_LOG": log.url.path])
         await w.refresh()
-        // bad token: nothing stored, no folder left behind
-        let bad = await w.addServer(url: "http://r:3", token: "x")
+        // bad token: nothing stored, no folder left behind. The fake rejects only via
+        // FAKE_LLL_LOGIN_FAIL, so the bad-token step runs on its own workbench instead of w.
+        let badW = bench(tmp, ["FAKE_LLL_LOGIN_FAIL": "6:not_authenticated"])
+        let bad = await badW.addServer(url: "http://r:3", token: "x")
         #expect(bad?.exitCode == 6 && bad?.diagnostic?.reason == "not_authenticated")
-        #expect(w.config.servers.isEmpty && w.entries.isEmpty)
+        #expect(badW.config.servers.isEmpty && badW.entries.isEmpty)
         #expect(((try? FileManager.default.contentsOfDirectory(atPath: w.store.serversDirectory.path)) ?? []).isEmpty)
         // not a URL: refused without running lll
         let n = log.lines.count
