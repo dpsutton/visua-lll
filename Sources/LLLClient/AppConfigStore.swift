@@ -25,6 +25,8 @@ public struct AppConfigStore: Sendable {
 
     /// `<directory>/config.json`
     public var fileURL: URL { directory.appendingPathComponent("config.json") }
+    /// `<directory>/hooks`
+    public var hooksDirectory: URL { directory.appendingPathComponent("hooks") }
     /// `<directory>/servers`
     public var serversDirectory: URL { directory.appendingPathComponent("servers") }
     /// `<directory>/servers/<server.id>` as a path string: the server's `LLL_CONFIG_HOME`.
