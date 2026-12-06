@@ -29,6 +29,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var hiddenBoards: [String] = []
     /// `BoardRef.id` values in the user's order (reserved for VIS-14; not surfaced in task 013).
     public var boardOrder: [String] = []
+    /// The built-in rules (task 026). A config written before task 026 decodes with `.defaults`.
+    public var rules: RuleSettings = .defaults
 
     public init() {}
 
@@ -39,10 +41,11 @@ public struct AppConfig: Codable, Equatable, Sendable {
         servers = try c.decodeIfPresent([RemoteServer].self, forKey: .servers) ?? []
         hiddenBoards = try c.decodeIfPresent([String].self, forKey: .hiddenBoards) ?? []
         boardOrder = try c.decodeIfPresent([String].self, forKey: .boardOrder) ?? []
+        rules = try c.decodeIfPresent(RuleSettings.self, forKey: .rules) ?? .defaults
     }
 
     private enum CodingKeys: String, CodingKey {
-        case folders, servers, hiddenBoards, boardOrder
+        case folders, servers, hiddenBoards, boardOrder, rules
     }
 
     /// JSON with `.prettyPrinted` and `.sortedKeys`.
