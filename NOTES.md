@@ -325,3 +325,25 @@ Gate: scripts/gate.sh 017 → GATE-017-PASSED (swift build clean; 43 tests pass,
 Done: waitingOnDirector (open = not done/cancelled; case-insensitive label match; sorted by lastActivity newest first, nil last, then number); sidebar amber hand.raised.fill + count next to waiting-for-me badge (mint badge preserved); AttentionView new first section "WAITING ON DIRECTOR", hidden when empty; IssueCard small amber hand on first line when the issue carries the label, and the label is filtered out of the grey capsules.
 
 Unverified: the visual look of the new section/badge/card marker (headless snapshot only; see .runs/017-attention.png). I cannot see the UI. Dan: eyeball the PNG and the live app; the gate snapshot has VIS-25 labelled so the section is populated.
+
+## Task 018 — plan
+
+Graph view (VIS-26): a fourth window mode "Graph" — a layered DAG of the board's open work (backlog, todo, in-progress, in-review) with blocked_by edges (A → B: B waits for A), parent edges in a lighter style (drawn, not layered), the ready frontier marked, and a capsule "frees N" count on each node. Headline names the bottleneck ("Finishing VIS-22 frees 2 issues"). Click a node → issue detail panel.
+
+Part A (LLLCore/Graph.swift): fill the stub, literally per its comments — open/ghost nodes (closed = in state.issues but not open; missing = not in state.issues), blocks + parent edges (dedup blockers, skip self refs), Kahn layering with cycle cut at the smallest sort key, order within layers (open by rank/number, then closed by rank/number, then missing by id), counts via unblockCounts (direct = size of first round; transitive = whole cascade), readyCount, bottleneck. Derived.swift: drop `private` on priorityRank/byRankThenNumber (allowed). Verify `swift test --filter AcceptanceGraph`; commit.
+
+Part B (VisuaLLL): Mode.graph + "Graph" segment + ⌥⌘4 + GraphView (headline row with ready count + bottleneck headline + legend; ScrollView + ZStack of Canvas edges under node views; slot geometry 180x56, gap 28/72, padding 24; open node / closed ghost / missing ghost; cubic edges, parent edges white-dashed first, blocks on top with arrowheads; cycle edges red dashed). Verify `swift build` + snapshot (VIS board, edges VIS-22→23/24, VIS-26/25→27, ghosts VIS-14→26, VIS-17→18; headline "Finishing VIS-22 frees 2 issues", 4 ready dots).
+
+Steps: claim VIS-26 → Part A → commit → Mode + picker + menu + empty GraphView (headline row) → commit → geometry/nodes/edges → snapshot → commit → scripts/gate.sh 018 → comment + in-review.
+
+Unsure of: exact node-view details (arrowheads, capsule wording) left to the brief; geometry constants are in the brief. Gate snapshot md5 difference board-vs-graph and no leftover lll watch children are mechanical.
+
+## Task 018 — verified
+
+Gate: PENDING (will run scripts/gate.sh 018).
+
+Part A: `swift test --filter AcceptanceGraph` — 7/7 green; full suite 43/43 green (verified 2026-12-05, commit b11e1a0). Graph.swift implements the stub literally per its comments (open/closed/missing nodes, deduped blocks + parent edges, Kahn layering with cycle cut at smallest sort key, order within layers, unblock counts, readyCount, bottleneck). Derived.swift: priorityRank/byRankThenNumber made reusable (the one allowed edit).
+
+Part B: `swift build` clean (commit 98cae7c for mode/picker/menu/headline; commit 5d71ce7 for geometry/nodes/edges). Snapshot on the VIS board: .runs/018-graph.png — headline "Finishing VIS-22 frees 2 issues", 3 ready dots (VIS-18, VIS-22, VIS-26), 2 pt accent stroke on the bottleneck (VIS-22), edges from the ghosts and VIS-22 landing on node tops, blocks on top of parents. Expected frontier in the brief: VIS-18/22/25/26 — VIS-25 is done on the board (ghost "VIS-25 done"), so the live frontier is 3 dots; the brief's snapshot expectation was written for an earlier board state. Board and graph snapshots differ (md5).
+
+Unverified: the visual look (arrowhead shape at small sizes, same-layer U-shape — the live board has no same-layer parent edges); I cannot see the UI. Dan: eyeball .runs/018-graph.png, ⌥⌘4 in the live app, click a node.
