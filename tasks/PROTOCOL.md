@@ -24,6 +24,8 @@ When you need a decision, or are stuck after two attempts at the same problem:
 1. Write the question in NOTES.md under "Questions".
 2. Post it and remember the comment id:
    `id=$(lll issue comment KEY --team VIS "@director <question, with the exact error or the two options you see>" --json | jq -r .id)`
+   Also mark the issue as waiting: `lll issue update KEY --team VIS --add-label needs-director` (when the answer arrives: `--remove-label needs-director`).
+   Who answers is not your concern: `@director` is a role, not a model.
 3. Do any part of the task that does not depend on the answer.
 4. Then wait for the answer (it will contain the text `@inkling`):
    `lll issue watch KEY --team VIS --until @inkling --after "$id" --timeout 1200`

@@ -1,6 +1,6 @@
 # 013: onboarding (first run, add a board from a folder, add a remote server)
 
-Status: todo · lll issue VIS-21 · review notes at the bottom
+Status: accepted · lll issue VIS-21 · review notes at the bottom
 
 ## Goal
 A first launch with nothing configured shows a welcome screen that says what the app found and offers the one next step that fits, instead of an empty window. From that screen (and from Boards ▸ Add Board…) a person adds a board by choosing a project folder, or adds a remote server by pasting a token; the boards then appear in the sidebar and come back on the next launch. Every connection state is explained in plain words. App state lives in one JSON file under `~/.config/visua-lll/`. The app stays read-only (D10) and never stores a token (D12, D14).
@@ -147,3 +147,4 @@ A SwiftUI "unable to type-check this expression in reasonable time" error: split
 
 ## Review notes (director)
 - (planner, before launch) Design: config home on the builder (D14), `Entry.serverID`, one JSON file via `AppConfigStore`, plain words in `LLLCore.Plain`. The remote check in the gate uses `scripts/remote-rig.sh` (docker image `lll-remote-test:1.9.0`, about 4 s up, self-cleaning); it prints REMOTE-CHECK-SKIPPED when docker is unavailable, so the orchestrator should grep the gate log for REMOTE-CHECK-PASSED before accepting. Existing tests were not changed; `fake-lll` only gained modes (its `env x` line has one more field). Known flake to watch: snapshot pictures identical (seen in 012).
+- 2026-12-05 (orchestrator): accepted at 1da776e. Gate rerun: GATE-013-PASSED, REMOTE-CHECK-PASSED. Worker found a planner-written test step that could not pass (the fake accepted any token), proposed option (a), and waited; orchestrator committed its repair and re-tagged the base. Snapshots: welcome screen lists what it found (lll path, login, boards) with folder and remote-server cards; same screen reachable from the sidebar + button.
