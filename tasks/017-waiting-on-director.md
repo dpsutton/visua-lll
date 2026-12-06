@@ -1,6 +1,6 @@
 # 017: "waiting on director" state in the app
 
-Status: todo · lll issue VIS-25 · review notes at the bottom
+Status: accepted · lll issue VIS-25 · review notes at the bottom
 
 ## Goal
 Issues where an agent is blocked on its director (label `needs-director`, see tasks/PROTOCOL.md) are visible at a glance: a count in the sidebar row, a section at the top of the Attention view, and a marker on their cards.
@@ -67,4 +67,4 @@ Small task: a few dozen lines. Not in this task: a separate sidebar section, not
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05 (orchestrator): accepted, first run. Snapshot: amber hand count in the VIS sidebar row, WAITING ON DIRECTOR section first in Attention, hand marker on the card. Polish later: the sidebar counts line truncates when both badges show.
