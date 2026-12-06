@@ -47,6 +47,7 @@ struct SettingsView: View {
                     ruleCard(kind)
                 }
                 stuckCard
+                hooksCard
                 Text("Notifications appear on the Dock and in Notification Center; sound plays, Dock attention requests a bounce. The app only runs lll — nothing here talks to the server.")
                     .font(.caption)
                     .foregroundStyle(Palette.muted)
@@ -141,6 +142,70 @@ struct SettingsView: View {
             RoundedRectangle(cornerRadius: 9)
                 .strokeBorder(Palette.line, lineWidth: 1)
         }
+    }
+
+    private func hookOutcome(_ hook: HookStatus) -> String {
+        switch hook.lastOutcome {
+        case nil: return "never ran"
+        case .ok: return "ok"
+        case let .failed(exitCode, stderr):
+            return stderr.isEmpty ? "exit \(exitCode)" : "exit \(exitCode): \(stderr)"
+        case .timedOut: return "timed out"
+        case .couldNotStart: return "could not start"
+        }
+    }
+
+    private var hooksCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Hooks")
+                .font(.headline)
+                .foregroundStyle(Palette.text)
+            Text("Executables in this folder run on board events")
+                .font(.caption)
+                .foregroundStyle(Palette.muted)
+            Text(workbench.store.hooksDirectory.path)
+                .font(.caption.monospaced())
+                .foregroundStyle(Palette.text)
+                .textSelection(.enabled)
+                .lineLimit(2)
+                .truncationMode(.middle)
+            if workbench.hooks.hooks.isEmpty {
+                Text("Off: put an executable in this folder to turn hooks on")
+                    .font(.callout)
+                    .foregroundStyle(Palette.muted)
+            } else {
+                ForEach(workbench.hooks.hooks) { hook in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(hook.name)
+                            .font(.callout.monospaced())
+                            .foregroundStyle(Palette.text)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer(minLength: 8)
+                        Text("\(hook.runs) runs, \(hook.failures) failed")
+                            .font(.caption)
+                            .foregroundStyle(Palette.muted)
+                            .monospacedDigit()
+                            .fixedSize()
+                        Text(hookOutcome(hook))
+                            .font(.caption.monospaced())
+                            .foregroundStyle(Palette.muted)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                }
+            }
+            Button("Rescan") { workbench.hooks.rescan() }
+                .controlSize(.small)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 9))
+        .overlay {
+            RoundedRectangle(cornerRadius: 9)
+                .strokeBorder(Palette.line, lineWidth: 1)
+        }
+        .onAppear { workbench.hooks.rescan() }
     }
 
     private var stuckBinding: Binding<Int> {

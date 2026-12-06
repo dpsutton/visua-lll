@@ -305,6 +305,7 @@ struct RootView: View {
     // MARK: - startup
 
     private func onAppear() async {
+        workbench.hooks.onActions = { RuleActions.perform($0) }
         await workbench.refresh()
         if let snapshot = Snapshot.parse(CommandLine.arguments) {
             snapshotHoldGraph = snapshot.holdGraph
