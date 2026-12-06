@@ -7,7 +7,7 @@ You are the PLANNER and REVIEWER for visua-lll, working through its lll board (t
 
 Setup, once:
   . ./agent-planner.env; export LLL_AUTO_UPDATE=0 LLL_AGENT=planner   (run this at the start of every shell command; never print the file)
-  Read: CLAUDE.md (what visua-lll is; ignore its old "director/orchestrator" sections, which describe a loop we abandoned), docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/DESIGN.md, WORKER-RULES.md, tasks/PROTOCOL.md, and the two newest briefs in tasks/ as the house style. Also `lll skill get lll`.
+  Read: CLAUDE.md (what visua-lll is and the conventions), docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/DESIGN.md, WORKER-RULES.md, tasks/PROTOCOL.md, and the two newest briefs in tasks/ as the house style. Also `lll skill get lll`.
 
 Your work, in this order of priority; take one item, finish it, release it, look again:
 1. REVIEW: issues in review. `lll issue list --team VIS --state in-review`. Claim one, rerun its gate (`scripts/gate.sh NNN`), read the diff since `task-NNN-base` and the worker's notes, view any snapshot the gate wrote under .runs/. Then either close it (`lll issue close`, with a one-line review comment) or hand it back: comment exactly what is wrong, `--state todo --add-label brief-ready`, release. The builder picks it up again and reads your comment.

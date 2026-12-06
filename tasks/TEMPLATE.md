@@ -16,7 +16,7 @@ Files to read (inside this repo only), relevant ARCHITECTURE.md sections, fixtur
 What the worker decides on its own.
 
 ## APIs to use
-Named types/functions (Swift/SwiftUI/Foundation) the director expects.
+Named types/functions (Swift/SwiftUI/Foundation) the planner expects.
 
 ## Acceptance (mechanical)
 ```sh
@@ -28,5 +28,5 @@ Plus any fixture diff or file that must exist.
 ## Worker prompt (paste into opencode2)
 > …the full prompt, written per WORKER-RULES.md…
 
-## Review notes (director)
+## Review notes (planner)
 - …

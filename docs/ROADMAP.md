@@ -1,15 +1,6 @@
 # Roadmap
 
-One worker task at a time, in order. A brief (`tasks/NNN-*.md`) is written only after the task before it is reviewed, so each brief can use what the last one taught. Status lives on the lll board (team VIS) and in `tasks/NNN.status`.
-
-## The loop
-
-1. Director writes `tasks/NNN-name.md` and its lll issue, commits.
-2. Director starts `scripts/run-task.sh NNN` in the background (worker = `opencode2 run`, then the gate, then `tasks/NNN.status`).
-3. The worker asks questions as `@director` comments; `scripts/wake-director.sh` wakes the director, who answers with `@inkling`.
-4. The script exits; that wakes the director, who reruns the gate, reads the diff and NOTES.md, and accepts (close issue, next task) or sends a correction (`scripts/run-task.sh NNN "…"`, same worker session).
-
-Dan is needed only for the "look at it" checklists on view tasks and for anything the board marks as waiting for him.
+Work items live on the VIS lll board; this file is the outline. Agents take work from the board as described in HANDOFF.md (no coordinator, D18).
 
 ## Milestones
 
