@@ -77,5 +77,6 @@ for size in [16, 32, 128, 256, 512] {
     try render(size * 2, "icon_\(size)x\(size)@2x.png")
 }
 let preview = directory.appendingPathComponent("\(cand).png")
+try? FileManager.default.removeItem(at: preview)
 try FileManager.default.copyItem(at: iconset.appendingPathComponent("icon_512x512.png"), to: preview)
 print("rendered \(cand): \(iconset.path)")

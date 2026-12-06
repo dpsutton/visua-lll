@@ -3,3 +3,4 @@
 .DS_Store
 agent-*.env
 .runs/
+dist/

@@ -20,3 +20,7 @@ cd ~/projects/learn/visua-lll && opencode2
 ```
 
 Plan: `docs/PLAN.md` (copy of ~/projects/work/plans/visua-lll.md). lll reference: `reference/` (lll 1.9.0).
+
+## Build the app
+
+`scripts/bundle.sh` builds `dist/VisuaLLL.app`: it compiles the release binary, renders the three icon candidates into `dist/icon-candidates/` (A, B, C), builds the iconset for the chosen candidate (`Tools/icon-choice`, default A), and assembles the app with ad-hoc codesigning. Then `open dist/VisuaLLL.app` — or copy it to /Applications. To pick a different icon, write the candidate letter into `Tools/icon-choice` (e.g. `B`) and re-run `scripts/bundle.sh`.
