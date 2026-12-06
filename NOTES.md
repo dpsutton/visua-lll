@@ -435,3 +435,29 @@ Gate: scripts/gate.sh 023 -> GATE-023-PASSED (build clean, 43/43 tests incl. new
 Done: IssueDetail.openBlockerKeys / finishedBlockerKeys / missingBlockerCount (replaced blockedKeys; a finished blocker is no longer in "blocked by"). IssueDetailPanel: "blocked by" row shows only open blockers + "N not visible" for missing blocker refs (still blocking); finished blockers get a muted "was blocked by" row. Snapshot verified by hand: .runs/023-detail.png shows VIS-18 (only blocker VIS-17, done) with no "blocked by" row and a quiet muted "was blocked by VIS-17".
 
 Unverified beyond the acceptance block: the two-line wrap of the "WAS BLOCKED BY" label in the 84pt meta column (kept the task's label wording; quiet and legible); the muted row interaction/typography under live use; and everything UI beyond the headless snapshot — needs Dan's eyes.
+
+## Task 024 — plan
+
+Goal: fewer edge crossings in the graph — barycenter sweeps over each layer, restarted from today's order, ties by previous order. Pure change to `graph(_:)` in Sources/LLLCore/Graph.swift; the views pick it up unchanged.
+
+Rule (from the task): keep compute-layers unchanged; initial order per layer = today's sort key; then 4 sweeps (layer 1→max: barycenter from previous-layer neighbours; then max-1→0 using next-layer neighbours; each twice). A node with no neighbours in the reference layer keeps its current position value. Sort by (barycenter, previous order); renumber 0…n-1 after each layer. Never change layer/ready/counts/edges; ignore parent edges for ordering. Deterministic.
+
+Tests: write Tests/LLLCoreTests/GraphCrossingTests.swift myself, one `@Test` per example row (row1…row6), plus a small private crossing-count helper.
+
+Unsure of: exact meaning of "current position value" for the barycenter when a node has no neighbours in the reference layer (read as: keep its current `order` as its position value for this sweep so ties fall back to current order) — will see how it reads; the brief says the initial order is today's sort key and ties keep the existing order.
+
+Claim VIS-32 first.
+
+## Task 024 — questions
+
+Row 6: "if one asserts an `order` that the sweep changes, ask @director; do not edit it."
+Two existing order-pinning tests fail after the sweep is implemented (layers unchanged, ready/counts/edges unchanged, new crossing tests all pass):
+
+1. `AcceptanceGraphTests.nodesLayersAndOrder` (main board) — expected key list
+   ["T-1","T-8","T-5","T-9","","T-2","T-7","T-3","T-6","T-4"] → actual
+   ["T-1","T-8","T-9","T-5","","T-2","T-3","T-7","T-6","T-4"];
+   i9 (closed ghost T-9) order 3 → 2; i5 (open T-5) order 2 → 3; i3/i7 orders 2/1 → 1/2.
+2. `AcceptanceGraphTests.cascade` — expected nodes ["T-1","T-7","T-8","T-6","T-2","T-5","T-3","T-4"]
+   → actual ["T-1","T-7","T-8","T-2","T-5","T-6","T-3","T-4"].
+
+(Rows 1–5 crossing tests pass: row 1 order becomes D,C / layer 0 stays A,B / 0 crossings; row 2 unchanged; row 3 unchanged; row 4 0 crossings; row 5 layers/cycle flags as today.)
