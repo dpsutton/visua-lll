@@ -13,6 +13,13 @@ public enum ServerLogin {
     /// diagnostic); known codes: 6 not_authenticated, 1 network_error, 2 usage. A failed login writes
     /// nothing, so the caller may delete the folder again.
     public static func login(url: String, token: String, configHome: String, builder: LLLCommandBuilder) async -> CommandFailure? {
-        fatalError("task 013")
+        try? FileManager.default.createDirectory(at: URL(fileURLWithPath: configHome), withIntermediateDirectories: true)
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        let input = Data((trimmed + "\n").utf8)
+        let result = await LLLRunner.run(builder.with(configHome: configHome).login(url: url), input: input)
+        if result.exitCode == 0 {
+            return nil
+        }
+        return CommandFailure(exitCode: result.exitCode, diagnostic: result.diagnostic)
     }
 }

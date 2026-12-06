@@ -22,12 +22,16 @@ public enum LLLRunner {
     /// `fileHandleForWriting.write(contentsOf:)` right after `process.run()`, then `closeFile()` so the
     /// child sees end of input). Used for `lll login --token -`. Same guarantees as `run(_:)`.
     public static func run(_ invocation: Invocation, input: Data) async -> RunResult {
-        fatalError("task 013")
+        await runProcess(invocation, input: input)
     }
 
     /// Runs the command to completion. Never throws and never blocks the caller's thread:
     /// a launch failure is reported as exitCode -1 with the error text in `stderr`.
     public static func run(_ invocation: Invocation) async -> RunResult {
+        await runProcess(invocation, input: nil)
+    }
+
+    private static func runProcess(_ invocation: Invocation, input: Data?) async -> RunResult {
         await withCheckedContinuation { continuation in
             DispatchQueue.global().async {
                 let process = Process()
@@ -38,10 +42,24 @@ public enum LLLRunner {
                 let out = Pipe(), err = Pipe()
                 process.standardOutput = out
                 process.standardError = err
-                process.standardInput = FileHandle.nullDevice
-                do { try process.run() } catch {
-                    continuation.resume(returning: RunResult(exitCode: -1, stdout: Data(), stderr: "\(error)"))
-                    return
+                var stdinPipe: Pipe? = nil
+                if let input {
+                    let stdin = Pipe()
+                    process.standardInput = stdin
+                    stdinPipe = stdin
+                    do { try process.run() } catch {
+                        stdinPipe = nil
+                        continuation.resume(returning: RunResult(exitCode: -1, stdout: Data(), stderr: "\(error)"))
+                        return
+                    }
+                    do { try stdinPipe!.fileHandleForWriting.write(contentsOf: input) } catch {}
+                    try? stdinPipe!.fileHandleForWriting.closeFile()
+                } else {
+                    process.standardInput = FileHandle.nullDevice
+                    do { try process.run() } catch {
+                        continuation.resume(returning: RunResult(exitCode: -1, stdout: Data(), stderr: "\(error)"))
+                        return
+                    }
                 }
                 // Read BOTH pipes to the end at the same time, then wait. Waiting first deadlocks
                 // once a pipe's 64 KB buffer fills.
