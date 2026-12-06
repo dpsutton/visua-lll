@@ -313,3 +313,15 @@ Gate: scripts/gate.sh 015 → GATE-015-PASSED (swift build -c release; three ico
 Also verified: tool renders all sizes (16/32/128/256/512 at 1x and 2x/1024px), 16px PNGs are non-trivial (icon_16x16.png ≈ 545 B; a blank icon would be ~100 B), three preview PNGs differ (md5), 512px previews all 512x512.
 
 Unverified: the actual look of the three candidates and the bundled app icon — I cannot see images. Dan: `open dist/icon-candidates/` to pick A/B/C; `open dist/VisuaLLL.app` and Cmd-Tab.
+
+## Task 017 — plan
+
+`waitingOnDirector(state)`: filter open issues (state in ("todo","in-progress","in-review") — test pins: done excluded; in-review INCLUDED (T-5), in-progress included, todo included) whose label_names contain "needs-director" case-insensitively; sort by lastActivity newest first (nil last), then number. Sidebar row: amber `hand.raised.fill` + count next to waiting-for-me badge when > 0. AttentionView: new first section "WAITING ON DIRECTOR" listing the issues, hidden when empty. IssueCard: when issue has the label (case-insensitive), show small amber hand on first line and do NOT show the label as grey capsule. Unsure of: exact open-state semantics — test: T-1 in-progress ✓, T-2 todo ✓, T-3 done ✗, T-4 todo but no label ✗, T-5 in-review (with label) ✓. So "open" = not done? Need to check BoardState.State values and the Issue type. Gate: scripts/gate.sh 017.
+
+## Task 017 — verified
+
+Gate: scripts/gate.sh 017 → GATE-017-PASSED (swift build clean; 43 tests pass, AcceptanceWaiting green; protected files untouched; no fatalError; no forbidden imports; waitingOnDirector in Sources/VisuaLLL; snapshot PNG 201 KB > 30000; needs-director label added/removed around snapshot).
+
+Done: waitingOnDirector (open = not done/cancelled; case-insensitive label match; sorted by lastActivity newest first, nil last, then number); sidebar amber hand.raised.fill + count next to waiting-for-me badge (mint badge preserved); AttentionView new first section "WAITING ON DIRECTOR", hidden when empty; IssueCard small amber hand on first line when the issue carries the label, and the label is filtered out of the grey capsules.
+
+Unverified: the visual look of the new section/badge/card marker (headless snapshot only; see .runs/017-attention.png). I cannot see the UI. Dan: eyeball the PNG and the live app; the gate snapshot has VIS-25 labelled so the section is populated.
