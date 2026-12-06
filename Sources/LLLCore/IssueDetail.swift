@@ -29,6 +29,13 @@ public struct IssueDetail: Equatable, Sendable, Decodable {
         self.blockedByRefs = c.list(.blockedByRefs)
     }
 
+    /// Keys of the issues this issue is blocked by (e.g. ["VIS-14"]).
+    /// Convenience for views that render one issue; the graph view reads
+    /// GraphModel instead.
+    public var blockedKeys: [String] {
+        blockedByRefs.map(\.key)
+    }
+
     private enum CodingKeys: String, CodingKey {
         case comments, docs, findings
         case blockedByRefs = "blocked_by_refs"

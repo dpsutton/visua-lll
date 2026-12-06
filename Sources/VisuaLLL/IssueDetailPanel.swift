@@ -188,8 +188,8 @@ struct IssueDetailPanel: View {
             if let claim = issue.claim {
                 metaRow("claim", claim.agent.isEmpty ? claim.holder : "\(claim.holder) (\(claim.agent))")
             }
-            if !detail.blockedByRefs.isEmpty {
-                metaRow("blocked by", detail.blockedByRefs.map(\.key).joined(separator: ", "))
+            if !detail.blockedKeys.isEmpty {
+                metaRow("blocked by", detail.blockedKeys.joined(separator: ", "))
             }
         }
     }
