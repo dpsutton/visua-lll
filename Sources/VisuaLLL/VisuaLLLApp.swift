@@ -63,6 +63,9 @@ struct VisuaLLLApp: App {
                 }
             }
         }
+        Settings {
+            SettingsView(workbench: workbench)
+        }
     }
 }
 
@@ -107,6 +110,24 @@ struct RootView: View {
     private var detailIssueLastActivity: Date? {
         guard let entry = selectedEntry, let key = selectedIssueKey else { return nil }
         return entry.session.state.issues.values.first(where: { $0.key == key })?.lastActivity
+    }
+
+    /// Cheap per-board summary that changes when any board's cursor or connection changes.
+    private var rulesSummary: String {
+        workbench.sorted.map { entry in
+            let state = entry.session.state
+            return "\(entry.id)|\(state.lastCursor ?? "-")|\(connectionTag(state.connection))"
+        }.joined(separator: ";")
+    }
+
+    private func connectionTag(_ connection: Connection) -> String {
+        switch connection {
+        case .connecting: return "connecting"
+        case .live: return "live"
+        case .reconnecting: return "reconnecting"
+        case .offline: return "offline"
+        case .needsLogin: return "needsLogin"
+        }
     }
 
     private func selectIssue(_ key: String) {
@@ -193,6 +214,14 @@ struct RootView: View {
         }
         .onChange(of: workbench.totalWaiting, initial: true) { _, total in
             NSApp.dockTile.badgeLabel = total > 0 ? "\(total)" : nil
+        }
+        .onChange(of: rulesSummary) { _, _ in
+            RuleActions.perform(workbench.evaluateRules(now: Date()))
+        }
+        .task {
+            for await _ in workbench.ruleTicks() {
+                RuleActions.perform(workbench.evaluateRules(now: Date()))
+            }
         }
         .onChange(of: selection) { _, _ in
             if skipSelectionReset {
