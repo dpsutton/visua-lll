@@ -2,6 +2,69 @@ import SwiftUI
 import LLLCore
 import LLLClient
 
+/// Geometry for the graph: slot size, gaps, padding, and the visible rect of each node kind.
+/// Geometry only — no logic.
+struct GraphGeometry {
+    static let slotWidth: CGFloat = 180
+    static let slotHeight: CGFloat = 56
+    static let columnGap: CGFloat = 28
+    static let rowGap: CGFloat = 72
+    static let padding: CGFloat = 24
+
+    static let closedGhostWidth: CGFloat = 140
+    static let closedGhostHeight: CGFloat = 32
+    static let missingGhostDiameter: CGFloat = 24
+
+    /// Top-left origin and size of the slot a node lives in.
+    func slot(for node: GraphNode) -> CGRect {
+        let x = Self.padding + CGFloat(node.order) * (Self.slotWidth + Self.columnGap)
+        let y = Self.padding + CGFloat(node.layer) * (Self.slotHeight + Self.rowGap)
+        return CGRect(x: x, y: y, width: Self.slotWidth, height: Self.slotHeight)
+    }
+
+    /// The rect of the thing actually drawn: open nodes fill their slot; closed ghosts are
+    /// 140 x 32 centred in the slot; missing ghosts are a 24 pt circle centred in the slot.
+    func visibleRect(for node: GraphNode) -> CGRect {
+        let slot = slot(for: node)
+        switch node.kind {
+        case .open:
+            return slot
+        case .closed:
+            return CGRect(x: slot.midX - Self.closedGhostWidth / 2,
+                          y: slot.midY - Self.closedGhostHeight / 2,
+                          width: Self.closedGhostWidth,
+                          height: Self.closedGhostHeight)
+        case .missing:
+            let d = Self.missingGhostDiameter
+            return CGRect(x: slot.midX - d / 2, y: slot.midY - d / 2, width: d, height: d)
+        }
+    }
+
+    func anchorTop(for node: GraphNode) -> CGPoint {
+        let r = visibleRect(for: node)
+        return CGPoint(x: r.midX, y: r.minY)
+    }
+
+    func anchorBottom(for node: GraphNode) -> CGPoint {
+        let r = visibleRect(for: node)
+        return CGPoint(x: r.midX, y: r.maxY)
+    }
+
+    /// Content size the whole graph occupies.
+    func contentSize(for model: GraphModel) -> CGSize {
+        var perLayer: [Int: Int] = [:]
+        for node in model.nodes { perLayer[node.layer, default: 0] += 1 }
+        let columns = perLayer.values.max() ?? 0
+        let width = Self.padding * 2
+            + CGFloat(columns) * Self.slotWidth
+            + CGFloat(max(0, columns - 1)) * Self.columnGap
+        let height = Self.padding * 2
+            + CGFloat(model.layerCount) * Self.slotHeight
+            + CGFloat(max(0, model.layerCount - 1)) * Self.rowGap
+        return CGSize(width: width, height: height)
+    }
+}
+
 /// A board's open work drawn as a layered DAG: blocked_by edges (A → B: B waits for A),
 /// parent edges in a lighter style, the ready frontier marked and a capsule count per node.
 /// Views only: every fact comes from GraphModel, never from issues.
@@ -9,17 +72,36 @@ struct GraphView: View {
     let entry: Workbench.Entry
     var onSelect: (String) -> Void = { _ in }
 
+    private var state: BoardState { entry.session.state }
+    private let geometry = GraphGeometry()
+
     var body: some View {
-        let model = graph(entry.session.state)
+        let model = graph(state)
         if model.nodes.isEmpty {
             Text("No open work on this board.")
                 .font(.callout)
                 .foregroundStyle(Palette.muted)
                 .padding(24)
         } else {
-            headlineRow(model)
+            let content = geometry.contentSize(for: model)
+            VStack(alignment: .leading, spacing: 12) {
+                headlineRow(model)
+                ScrollView([.horizontal, .vertical]) {
+                    ZStack(alignment: .topLeading) {
+                        edgesCanvas(model, content)
+                        ForEach(model.nodes, id: \.id) { node in
+                            nodeView(model, node)
+                                .offset(x: geometry.visibleRect(for: node).minX,
+                                        y: geometry.visibleRect(for: node).minY)
+                        }
+                    }
+                    .frame(width: content.width, height: content.height)
+                }
+            }
         }
     }
+
+    // MARK: - headline
 
     private func headlineRow(_ model: GraphModel) -> some View {
         HStack(spacing: 12) {
@@ -44,5 +126,186 @@ struct GraphView: View {
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)
+    }
+
+    // MARK: - edges
+
+    private func edgesCanvas(_ model: GraphModel, _ content: CGSize) -> some View {
+        Canvas { context, _ in
+            let nodesByID = Dictionary(uniqueKeysWithValues: model.nodes.map { ($0.id, $0) })
+            let ordered = model.edges.filter { $0.kind == .parent }
+                + model.edges.filter { $0.kind == .blocks }
+            for edge in ordered {
+                guard let fromNode = nodesByID[edge.from],
+                      let toNode = nodesByID[edge.to] else { continue }
+                drawEdge(&context, edge: edge, from: fromNode, to: toNode)
+            }
+        }
+        .frame(width: content.width, height: content.height)
+    }
+
+    private func drawEdge(_ context: inout GraphicsContext, edge: GraphEdge,
+                          from: GraphNode, to: GraphNode) {
+        let fromRect = geometry.visibleRect(for: from)
+        let toRect = geometry.visibleRect(for: to)
+        let fromPoint = CGPoint(x: fromRect.midX, y: fromRect.maxY)
+
+        let isParent = edge.kind == .parent
+        let color: Color
+        let lineWidth: CGFloat
+        let dash: [CGFloat]
+        let arrowSize: CGFloat
+        if edge.cycle {
+            color = .red.opacity(0.7); lineWidth = 1.5; dash = [2, 3]; arrowSize = isParent ? 4 : 6
+        } else if isParent {
+            color = .white.opacity(0.22); lineWidth = 1; dash = [4, 4]; arrowSize = 4
+        } else {
+            color = Palette.muted.opacity(0.75); lineWidth = 1.5; dash = []; arrowSize = 6
+        }
+
+        var path = Path()
+        var tip: CGPoint
+        var pointingUp = false
+        if from.layer == to.layer {
+            // Same-layer edge: a U below both nodes, ending at the bottom-centre of the target.
+            let toPoint = CGPoint(x: toRect.midX, y: toRect.maxY)
+            path.move(to: fromPoint)
+            path.addCurve(to: toPoint,
+                          control1: CGPoint(x: fromPoint.x, y: fromPoint.y + 40),
+                          control2: CGPoint(x: toPoint.x, y: toPoint.y + 40))
+            tip = toPoint
+            pointingUp = true
+        } else {
+            let toPoint = CGPoint(x: toRect.midX, y: toRect.minY)
+            let dy = toPoint.y - fromPoint.y
+            path.move(to: fromPoint)
+            path.addCurve(to: toPoint,
+                          control1: CGPoint(x: fromPoint.x, y: fromPoint.y + dy / 2),
+                          control2: CGPoint(x: toPoint.x, y: toPoint.y - dy / 2))
+            tip = toPoint
+        }
+        context.stroke(path, with: .color(color),
+                       style: StrokeStyle(lineWidth: lineWidth, dash: dash))
+        context.fill(arrowhead(tip: tip, pointingUp: pointingUp, size: arrowSize),
+                     with: .color(color))
+    }
+
+    private func arrowhead(tip: CGPoint, pointingUp: Bool, size: CGFloat) -> Path {
+        var path = Path()
+        let half = size * 0.75
+        let height = size * 1.4
+        if pointingUp {
+            path.move(to: tip)
+            path.addLine(to: CGPoint(x: tip.x - half, y: tip.y + height))
+            path.addLine(to: CGPoint(x: tip.x + half, y: tip.y + height))
+        } else {
+            path.move(to: tip)
+            path.addLine(to: CGPoint(x: tip.x - half, y: tip.y - height))
+            path.addLine(to: CGPoint(x: tip.x + half, y: tip.y - height))
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    // MARK: - nodes
+
+    @ViewBuilder
+    private func nodeView(_ model: GraphModel, _ node: GraphNode) -> some View {
+        switch node.kind {
+        case .open:
+            openNode(model, node)
+        case .closed:
+            closedGhost(node)
+        case .missing:
+            missingGhost(node)
+        }
+    }
+
+    private func openNode(_ model: GraphModel, _ node: GraphNode) -> some View {
+        let title = state.issues[node.id]?.title ?? ""
+        let isBottleneck = model.bottleneck?.id == node.id
+        let leverage = 0.03 * Double(min(node.transitiveUnblocks, 5))
+
+        let background = RoundedRectangle(cornerRadius: 9)
+            .fill(Palette.panel)
+            .overlay(RoundedRectangle(cornerRadius: 9).fill(Palette.accent.opacity(leverage)))
+        let stroke = RoundedRectangle(cornerRadius: 9)
+            .strokeBorder(isBottleneck ? Palette.accent : Palette.line,
+                          lineWidth: isBottleneck ? 2 : 1)
+
+        return Button(action: { onSelect(node.key) }) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    if node.ready {
+                        Circle()
+                            .fill(Palette.accent)
+                            .frame(width: 6, height: 6)
+                    } else {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 9))
+                            .foregroundStyle(.orange)
+                            .help("Blocked")
+                    }
+                    Text(node.key)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Palette.muted)
+                    Spacer()
+                    if node.transitiveUnblocks > 0 {
+                        Text("frees \(node.transitiveUnblocks)")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Palette.accent)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2)
+                            .background(Palette.accent.opacity(0.16), in: Capsule())
+                            .help(freesSentence(key: node.key, count: node.transitiveUnblocks))
+                    }
+                }
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .padding(10)
+            .frame(width: GraphGeometry.slotWidth, height: GraphGeometry.slotHeight)
+            .background(background)
+            .overlay(stroke)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(title)
+    }
+
+    private func closedGhost(_ node: GraphNode) -> some View {
+        let stateWord = state.issues[node.id]?.state.rawValue ?? "done"
+        return Button(action: { onSelect(node.key) }) {
+            HStack(spacing: 4) {
+                Text(node.key)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(Palette.muted)
+                Text(stateWord)
+                    .font(.caption2)
+                    .foregroundStyle(Palette.muted)
+            }
+            .frame(width: GraphGeometry.closedGhostWidth,
+                   height: GraphGeometry.closedGhostHeight)
+            .background(RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.line, lineWidth: 1))
+            .opacity(0.55)
+        }
+        .buttonStyle(.plain)
+        .help(node.key)
+    }
+
+    private func missingGhost(_ node: GraphNode) -> some View {
+        ZStack {
+            Circle()
+                .stroke(Palette.line, lineWidth: 1)
+                .frame(width: GraphGeometry.missingGhostDiameter,
+                       height: GraphGeometry.missingGhostDiameter)
+            Text("?")
+                .font(.caption2)
+                .foregroundStyle(Palette.muted)
+        }
+        .help("Not on this board: \(node.id)")
     }
 }
