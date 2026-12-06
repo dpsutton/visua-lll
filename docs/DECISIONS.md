@@ -106,7 +106,9 @@ Built-in rules with switches cover common cases; anything else runs as an execut
 
 Layer = longest path from the roots over `blocks` edges; order within a layer = priority rank then number (as `columns` sorts); cycles are broken by Kahn's algorithm with a cut at the smallest sort key, the cut edges flagged `cycle`. Why: blocked_by is the dependency the view exists to show; a parent is a grouping, and the common "epic blocked by its own subtasks" pattern would make every parent/child pair a two-cycle if both kinds moved nodes. Unblock counts: `direct` = issues for which this one is the only blocker still open; `transitive` = the cascade that follows if each freed issue is finished in turn (issues that also wait for something else never count; a missing blocker never resolves). Revisit: group children next to their parent within a layer if real boards look scattered.
 
-## D16. The lll board drives the loop (Dan, 2026-12-05)
+## D16. Work flows through the lll board (Dan, 2026-12-05)
+
+How lll is meant to be used, in Dan's words: **a semaphore with an activity log.** Claims grant exclusive work and show who holds what; comments, findings and decisions record what happened. lll does not schedule or assign: people and external tools launch workers, and each worker chooses what to take. Our scripts are that external tooling.
 
 Until now the board mirrored state kept by the orchestrator (roadmap, task files, status files, script exits); only worker questions really ran through lll. From now on the board is the queue and the record:
 
