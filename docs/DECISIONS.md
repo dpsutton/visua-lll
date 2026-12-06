@@ -126,3 +126,10 @@ Until now the board mirrored state kept by the orchestrator (roadmap, task files
 - A hook may print reply lines `{"title","body","notify","sound","bounce"}`; they become the same `RuleAction`s the built-in rules use.
 - Safety: 10 s timeout (SIGKILL), 64 KiB output cap, at most 4 hooks at once, never on the main thread; a failing hook is shown in Settings with its last status and never stops the app. The app ignores SIGPIPE so a hook that exits without reading stdin cannot kill it.
 - Spec: tasks/027-hooks.md.
+
+## D18. No coordinator: independent agents on the board (Dan, 2026-12-05)
+
+The builder and the planner/reviewer are independent sessions with their own identities (`bot-inkling` as `builder`, `bot-planner` as `planner`). Each takes work with `lll issue next --claim` or by claiming from a filtered list, and leaves everything on the board. The handshake is labels, following lll's own recipes: `brief-ready` (the builder may take it), state `in-review` (the reviewer takes it), `handed-back` (the planner looks again), `planning` (a brief is being written), `needs-plan`. Questions are comments addressed to the other agent until lll ships `issue ask`.
+
+- Why: lll documents independent workers that choose their own work, with an optional reactive coordinator that never assigns. Our day-one loop (an orchestrator marking issues `agent-ready`, launching and accepting) put a scheduler on top of a semaphore.
+- Replaces D16's scripts: `worker.sh`, `wake-orchestrator.sh`, `run-task.sh`, `run-queue.sh` stay in scripts/ for reference; the standing prompts are `agents/builder.md` and `agents/planner.md`.

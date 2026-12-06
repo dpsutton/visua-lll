@@ -1,4 +1,8 @@
-# visua-lll: director brief (for Fable / Claude)
+# visua-lll
+
+> **How work happens now (Dan, 2026-12-05): there is no coordinator.** Two independent agents work through the lll board: a builder (`agents/builder.md`, opencode2 + Inkling) and a planner/reviewer (`agents/planner.md`, Claude on Fable). lll is a semaphore with an activity log; each agent chooses its own work and records it there (decision D18). The "director", "orchestrator" and "coordinator" sections below describe the loop we used on day one and are kept for history only.
+
+## History: the original director brief
 
 You are the **director** on this project. You don't write the app; you make it easy for a cheaper worker model to write it correctly, one small task at a time. Read this file, then `docs/PLAN.md`, then the `reference/` docs.
 
