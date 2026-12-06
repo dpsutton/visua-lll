@@ -1,6 +1,6 @@
 # 026: built-in rules with switches (notification, sound, Dock bounce)
 
-Status: todo · lll issue VIS-23 · review notes at the bottom
+Status: accepted · lll issue VIS-23 · review notes at the bottom
 
 ## Goal
 A person can switch on a handful of rules ("tell me when something starts waiting for me", "when one of my bots finishes or loses a claim", "when an issue is stuck", "when a board goes offline or comes back") and choose how each one gets their attention. Built on `derivedEvents` (task 025, `Sources/LLLCore/DerivedEvents.swift`). Read-only toward lll, as always.
@@ -71,4 +71,4 @@ If a row contradicts the rules, ask @director with the row and what you computed
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05 (orchestrator): accepted at 5abed86, first run, about seven minutes, board-driven. Not verifiable by the worker: notifications, sound, bounce, Settings window.
