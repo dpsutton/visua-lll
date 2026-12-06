@@ -1,6 +1,6 @@
 # 019: graph view left to right
 
-Status: todo · lll issue VIS-28 · review notes at the bottom
+Status: accepted · lll issue VIS-28 · review notes at the bottom
 
 ## Goal
 The graph reads left to right: each layer is a column, and within a column issues stack top to bottom in the same order as the flat board list (priority, then number). So the familiar vertical list "splays out" sideways along dependencies: what must happen first is on the left, what it unblocks is to the right.
@@ -58,4 +58,4 @@ Small task: positions and edge anchors only. Not in this task: crossing reductio
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05 (orchestrator): accepted, first run. Snapshot: two columns left to right, blockers on the left, edges into the left edge of what they block, done ghosts kept.
