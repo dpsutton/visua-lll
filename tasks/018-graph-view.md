@@ -46,6 +46,7 @@ grep -rq 'graph(' Sources/VisuaLLL || { echo "the view must use graph(_:)"; exit
 grep -rq 'bottleneckHeadline' Sources/VisuaLLL || { echo "the view must use bottleneckHeadline"; exit 1; }
 grep -q 'case graph' Sources/VisuaLLL/Mode.swift || { echo "Mode.graph missing"; exit 1; }
 unset LLL_TOKEN LLL_URL LLL_TEAM LLL_AGENT
+before=$(pgrep -f 'lll --json-errors watch' | sort)   # watch children of apps already running (e.g. Dan's) are not ours
 mkdir -p .runs
 shot() { # name, extra args…
   name=$1; shift; rm -f ".runs/018-$name.png"
@@ -59,7 +60,8 @@ shot board
 shot graph --snapshot-mode graph
 [ "$(md5 -q .runs/018-board.png .runs/018-graph.png | sort -u | wc -l | tr -d ' ')" = 2 ] || { echo "graph snapshot identical to board: mode not rendering"; exit 1; }
 sleep 1
-if pgrep -f 'lll --json-errors watch' >/dev/null; then echo "leftover lll watch children"; exit 1; fi
+after=$(pgrep -f 'lll --json-errors watch' | sort)
+if [ -n "$(comm -13 <(echo "$before") <(echo "$after"))" ]; then echo "leftover lll watch children started by this gate"; exit 1; fi
 echo GATE-018-PASSED
 ```
 For review: `.runs/018-graph.png` (the VIS board's open work: VIS-22 over VIS-23 and VIS-24; VIS-25 and VIS-26 over VIS-27; ghosts VIS-14 and VIS-17 at the top; frontier VIS-18, VIS-22, VIS-25, VIS-26 marked; headline "Finishing VIS-22 frees 2 issues"). Then `swift run VisuaLLL`: ⌥⌘4, click a node, Esc; check that edges land on the nodes they join and that nothing overlaps.
