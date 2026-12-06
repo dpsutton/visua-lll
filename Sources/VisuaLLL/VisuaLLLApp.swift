@@ -82,6 +82,7 @@ struct RootView: View {
     @State private var selectedIssueKey: String?
     @State private var detailModel: IssueDetailModel?
     @State private var skipSelectionReset = false
+    @State private var snapshotHoldGraph = false
     @State private var showingSearch = false
     @State private var searchModel: SearchModel?
     @State private var searchText = ""
@@ -253,7 +254,7 @@ struct RootView: View {
     private func modeContent(_ entry: Workbench.Entry) -> some View {
         switch mode {
         case .board:
-            BoardView(entry: entry, onSelect: selectIssue)
+            BoardView(entry: entry, onSelect: selectIssue, snapshotHoldGraph: snapshotHoldGraph)
         case .attention:
             AttentionView(entry: entry, onSelect: selectIssue)
         case .activity:
@@ -268,6 +269,7 @@ struct RootView: View {
     private func onAppear() async {
         await workbench.refresh()
         if let snapshot = Snapshot.parse(CommandLine.arguments) {
+            snapshotHoldGraph = snapshot.holdGraph
             // Snapshot mode: show the VIS board and apply the requested mode/issue.
             if let vis = workbench.sorted.first(where: { $0.ref.teamKey == "VIS" }) {
                 skipSelectionReset = true

@@ -371,3 +371,11 @@ Environment claims:
 - Gate run: pending (scripts/gate.sh 019).
 
 Unverified: the visual look — same-layer U shape, scrolling on a wide board, hover/click, and the outside-right padding colour. I cannot look at the live app; Dan: eyeball .runs/019-graph.png and ⌥⌘4 in the live app, then scroll if the board has many columns.
+
+## Task 020
+
+Plan: one held flag drives both layouts — BoardView keeps the board rendered (scroll position, selection) and overlays task 019's graph layer (opacity 0→1, ease-in-out 0.35 s); open cards travel via matchedGeometryEffect in the same @Namespace; column headers + done-column cards fade out; graph headline/edges/ghosts fade in with the layer. Key handling: NSEvent local monitor installed in onAppear (consume ⌘G, return nil; ignore isARepeat after the first; handle ⌘ released before G). Snapshot flag --snapshot-hold-graph starts held=true. Snapshot both states, commit each step, then `scripts/gate.sh 020` → in-review.
+
+Unsure of: matchedGeometryEffect across the LazyVStack-in-ScrollView (will verify visually in the held snapshot; if rects jump, fall back to the prompt's simpler ZStack/.position approach); whether the NSEvent monitor behaves in the headless snapshot (smoke-checked by the gate's snapshot diff).
+
+Verified claims: git tree clean on main before start (`git status --porcelain` empty); task-020-base tag exists (`git tag -l` → task-020-base); VIS-29 exists (will view); gate greps (no forbidden imports in Sources/VisuaLLL; addLocalMonitorForEvents present) — the implementation must keep these.
