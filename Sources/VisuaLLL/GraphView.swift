@@ -38,6 +38,7 @@ struct GraphView: View {
                 Text("Logjam ◀").tag(GraphDirection.logjam)
                 Text("Unlocks ▶").tag(GraphDirection.unlocks)
             }
+            .labelsHidden()
             .pickerStyle(.segmented)
             .frame(width: 230)
             Text(direction == GraphDirection.logjam
