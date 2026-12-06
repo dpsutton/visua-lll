@@ -81,6 +81,119 @@ public struct GraphModel: Equatable, Sendable {
     }
 }
 
+// MARK: - internal helpers
+
+/// Comparable sort key of a node, as described in `graph`'s comments.
+private struct NodeSortKey: Comparable {
+    let kindRank: Int   // 0 = .open, 1 = .closed, 2 = .missing
+    let priorityRank: Int
+    let number: Int
+    let id: String
+
+    static func < (a: NodeSortKey, b: NodeSortKey) -> Bool {
+        if a.kindRank != b.kindRank { return a.kindRank < b.kindRank }
+        if a.kindRank == 2 { return a.id < b.id }
+        if a.priorityRank != b.priorityRank { return a.priorityRank < b.priorityRank }
+        return a.number < b.number
+    }
+}
+
+/// An issue-less node seed (a ghost) or a board issue, used while building the model.
+private struct NodeSeed {
+    let id: String
+    let key: String
+    let kind: GraphNodeKind
+    let priority: Int   // board issues only; 0 for .missing
+    let number: Int     // board issues only; 0 for .missing
+
+    func sortKey() -> NodeSortKey {
+        switch kind {
+        case .open:    return NodeSortKey(kindRank: 0, priorityRank: priorityRank(priority), number: number, id: id)
+        case .closed:  return NodeSortKey(kindRank: 1, priorityRank: priorityRank(priority), number: number, id: id)
+        case .missing: return NodeSortKey(kindRank: 2, priorityRank: 0, number: 0, id: id)
+        }
+    }
+}
+
+private func buildSeeds(state: BoardState) -> [NodeSeed] {
+    let open = state.issues.values.filter { $0.state.isOpen }
+    let openIDs = Set(open.map(\.id))
+
+    // Ghosts: ids an open issue names in blockedBy or parent that are not open issues on the board.
+    var ghostIDs = Set<String>()
+    for w in open {
+        for a in Set(w.blockedBy) {
+            if a != w.id && !openIDs.contains(a) { ghostIDs.insert(a) }
+        }
+        let parent = w.parent
+        if !parent.isEmpty && parent != w.id && !openIDs.contains(parent) { ghostIDs.insert(parent) }
+    }
+
+    var seeds = open.map { issue in
+        NodeSeed(id: issue.id, key: issue.key, kind: .open, priority: issue.priority, number: issue.number)
+    }
+    for id in ghostIDs {
+        if let issue = state.issues[id] {
+            seeds.append(NodeSeed(id: id, key: issue.key, kind: .closed,
+                                  priority: issue.priority, number: issue.number))
+        } else {
+            seeds.append(NodeSeed(id: id, key: "", kind: .missing, priority: 0, number: 0))
+        }
+    }
+    seeds.sort(by: { $0.sortKey() < $1.sortKey() })
+    return seeds
+}
+
+private func buildRawEdges(open: [Issue]) -> [GraphEdge] {
+    var edges: [GraphEdge] = []
+    var seen = Set<GraphEdge>()
+    for w in open {
+        // Dedupe blockers with a Set per issue; skip self references.
+        for a in Set(w.blockedBy).sorted() {
+            if a == w.id { continue }
+            let edge = GraphEdge(from: a, to: w.id, kind: .blocks)
+            if seen.insert(edge).inserted { edges.append(edge) }
+        }
+        let parent = w.parent
+        if !parent.isEmpty && parent != w.id {
+            let edge = GraphEdge(from: parent, to: w.id, kind: .parent)
+            if seen.insert(edge).inserted { edges.append(edge) }
+        }
+    }
+    return edges
+}
+
+/// Kahn's algorithm with cycle cuts over kept `blocks` edges. Returns the layer of every node and
+/// the set of blocks edges cut to break cycles.
+private func assignLayers(seeds: [NodeSeed], blocks: [GraphEdge]) -> (layers: [String: Int], cycles: Set<GraphEdge>) {
+    var remaining = Set(seeds.map(\.id))
+    var cycles = Set<GraphEdge>()
+    var layers: [String: Int] = [:]
+    let sortKeys: [String: NodeSortKey] = Dictionary(uniqueKeysWithValues: seeds.map { ($0.id, $0.sortKey()) })
+
+    func kept(_ e: GraphEdge) -> Bool { !cycles.contains(e) }
+
+    while !remaining.isEmpty {
+        var sources = remaining.filter { v in
+            !blocks.contains { e in e.to == v && kept(e) && remaining.contains(e.from) }
+        }
+        if sources.isEmpty {
+            // Every remaining node is on or behind a cycle: cut at the smallest sort key.
+            let v = remaining.min(by: { sortKeys[$0]! < sortKeys[$1]! })!
+            for e in blocks where e.to == v && remaining.contains(e.from) {
+                cycles.insert(e)
+            }
+            sources = [v]
+        }
+        for v in sources {
+            let incoming = blocks.filter { e in e.to == v && kept(e) && layers[e.from] != nil }
+            layers[v] = incoming.isEmpty ? 0 : 1 + incoming.map { layers[$0.from]! }.max()!
+            remaining.remove(v)
+        }
+    }
+    return (layers, cycles)
+}
+
 /// The layered graph of a board's open work.
 ///
 /// Nodes: every open issue on the board; plus, for every id an open issue names in `blockedBy` or
@@ -117,7 +230,49 @@ public struct GraphModel: Equatable, Sendable {
 ///
 /// An empty state gives an empty model (no nodes, no edges, layerCount 0, readyCount 0, bottleneck nil).
 public func graph(_ state: BoardState) -> GraphModel {
-    fatalError("task 018")
+    let open = state.issues.values.filter { $0.state.isOpen }.sorted(by: byRankThenNumber)
+    let seeds = buildSeeds(state: state)
+    let rawEdges = buildRawEdges(open: open)
+    let blocksEdges = rawEdges.filter { $0.kind == .blocks }
+
+    let (layers, cycles) = assignLayers(seeds: seeds, blocks: blocksEdges)
+
+    let edges = rawEdges.map { e in
+        GraphEdge(from: e.from, to: e.to, kind: e.kind,
+                  cycle: e.kind == .blocks && cycles.contains(e))
+    }
+
+    let sortKeys: [String: NodeSortKey] = Dictionary(uniqueKeysWithValues: seeds.map { ($0.id, $0.sortKey()) })
+
+    // Order within layers: sort each layer by the sort key, then number by position.
+    var byLayer: [Int: [NodeSeed]] = [:]
+    for s in seeds { byLayer[layers[s.id]!, default: []].append(s) }
+    let layerCount = byLayer.keys.max().map { $0 + 1 } ?? 0
+
+    var nodes: [GraphNode] = []
+    for layer in 0..<layerCount {
+        let sorted = (byLayer[layer] ?? []).sorted(by: { sortKeys[$0.id]! < sortKeys[$1.id]! })
+        for (i, seed) in sorted.enumerated() {
+            let issue = state.issues[seed.id]
+            let isOpenNode = seed.kind == .open
+            let ready = isOpenNode && !isBlocked(issue!, in: state)
+            let counts = isOpenNode ? unblockCounts(of: seed.id, in: state) : .zero
+            nodes.append(GraphNode(id: seed.id, key: seed.key, kind: seed.kind, layer: layer, order: i,
+                                   ready: ready, directUnblocks: counts.direct, transitiveUnblocks: counts.transitive))
+        }
+    }
+
+    // Bottleneck: greatest transitive (> 0), ties broken by the sort key; nil otherwise.
+    let openNodes = nodes.filter { $0.kind == .open }
+    let maxTransitive = openNodes.map(\.transitiveUnblocks).max() ?? 0
+    let bottleneck = openNodes
+        .filter { $0.transitiveUnblocks == maxTransitive }
+        .min(by: { sortKeys[$0.id]! < sortKeys[$1.id]! })
+        .flatMap { maxTransitive > 0 ? $0 : nil }
+
+    let readyCount = nodes.filter { $0.kind == .open && $0.ready }.count
+    return GraphModel(nodes: nodes, edges: edges, layerCount: layerCount,
+                      readyCount: readyCount, bottleneck: bottleneck)
 }
 
 /// How many open issues on this board would be set free by finishing `issueID`.
@@ -136,20 +291,40 @@ public func graph(_ state: BoardState) -> GraphModel {
 /// Returns `.zero` when `issueID` is not an open issue on the board. Terminates on any graph,
 /// cycles included, because `finished` only grows.
 public func unblockCounts(of issueID: String, in state: BoardState) -> UnblockCounts {
-    fatalError("task 018")
+    guard let issue = state.issues[issueID], issue.state.isOpen else { return .zero }
+
+    var finished = Set(state.issues.values.filter { !$0.state.isOpen }.map(\.id))
+    finished.insert(issueID)
+    var freed: [String] = []
+    var direct: Int? = nil
+
+    while true {
+        let new = state.issues.values.filter { w in
+            w.state.isOpen && !finished.contains(w.id) && isBlocked(w, in: state)
+                && Set(w.blockedBy).isSubset(of: finished)
+        }.map(\.id)
+        if new.isEmpty { break }
+        if direct == nil { direct = new.count }
+        freed.append(contentsOf: new)
+        finished.formUnion(new)
+    }
+    return UnblockCounts(direct: direct ?? 0, transitive: freed.count)
 }
 
 /// Open issues that are not blocked, sorted by priority rank then number (as `columns` sorts).
 public func readyFrontier(_ state: BoardState) -> [Issue] {
-    fatalError("task 018")
+    state.issues.values
+        .filter { $0.state.isOpen && !isBlocked($0, in: state) }
+        .sorted(by: byRankThenNumber)
 }
 
 /// "Finishing KEY frees N issues" ("1 issue" when N is 1). Used for nodes and for the headline.
 public func freesSentence(key: String, count: Int) -> String {
-    fatalError("task 018")
+    "Finishing \(key) frees \(count) issue\(count == 1 ? "" : "s")"
 }
 
 /// `freesSentence` for `model.bottleneck` with its `transitiveUnblocks`; nil when there is no bottleneck.
 public func bottleneckHeadline(_ model: GraphModel) -> String? {
-    fatalError("task 018")
+    guard let bottleneck = model.bottleneck else { return nil }
+    return freesSentence(key: bottleneck.key, count: bottleneck.transitiveUnblocks)
 }

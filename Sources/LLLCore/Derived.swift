@@ -49,7 +49,7 @@ public struct Attention: Equatable, Sendable {
 
 /// Sort ranks: 1, 2, 3, 4 come first in that order, then 0 (none) last.
 
-private func priorityRank(_ priority: Int) -> Int {
+func priorityRank(_ priority: Int) -> Int {
     switch priority {
     case 1: return 0
     case 2: return 1
@@ -60,7 +60,7 @@ private func priorityRank(_ priority: Int) -> Int {
 }
 
 
-private func byRankThenNumber(_ x: Issue, _ y: Issue) -> Bool {
+func byRankThenNumber(_ x: Issue, _ y: Issue) -> Bool {
     let r = priorityRank(x.priority)
     let s = priorityRank(y.priority)
     if r != s { return r < s }
