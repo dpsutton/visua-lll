@@ -164,4 +164,34 @@ import LLLCore
             #expect(status.failures == 0)
         }
     }
+
+    @Test func row19_workbenchRescanAndEmptyDispatch() async throws {
+        let tmp = try tempDir("row19")
+        let missing = tmp.appendingPathComponent("hooks")
+        try FileManager.default.createDirectory(at: missing, withIntermediateDirectories: true)
+        let hooks = missing.appendingPathComponent("a.sh")
+        try "#!/bin/sh\nexit 0\n".write(to: hooks, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hooks.path)
+        let w = Workbench(environment: [:], home: NSTemporaryDirectory(),
+                          builderOverride: Fake.builder(), urlsOverride: ["http://a:1"],
+                          store: AppConfigStore(directory: tmp))
+        await w.refresh()
+        await waitUntil("board live") { w.entries.allSatisfy { $0.session.state.connection == .live } }
+        #expect(w.hooks.hooks.map(\.name) == ["a.sh"])
+        #expect(w.hooks.isActive)
+        // A second workbench with no hooks folder: inactive after refresh.
+        let tmp2 = try tempDir("row19b")
+        let w2 = Workbench(environment: [:], home: NSTemporaryDirectory(),
+                           builderOverride: Fake.builder(), urlsOverride: ["http://a:1"],
+                           store: AppConfigStore(directory: tmp2))
+        await w2.refresh()
+        await waitUntil("board live (w2)") { w2.entries.allSatisfy { $0.session.state.connection == .live } }
+        #expect(w2.hooks.hooks == [])
+        #expect(!w2.hooks.isActive)
+        // First evaluation records state only; no flood of events. No hooks fire.
+        #expect(w.evaluateRules(now: Date()) == [])
+        #expect(w.evaluateRules(now: Date()) == [])
+        w.stopAll()
+        w2.stopAll()
+    }
 }

@@ -35,6 +35,8 @@ public final class Workbench {
     public private(set) var config: AppConfig
     /// Task 013: where `config` is saved; views may show `store.directory`.
     public let store: AppConfigStore
+    /// Task 027: the hooks runner; executables in `store.hooksDirectory`.
+    public let hooks: HookRunner
 
     @ObservationIgnored private let environment: [String: String]
     @ObservationIgnored private let home: String
@@ -54,6 +56,7 @@ public final class Workbench {
         let s = store ?? AppConfigStore(directory: AppConfigStore.defaultDirectory(environment: environment, home: home))
         self.store = s
         self.config = s.load()
+        self.hooks = HookRunner(directory: s.hooksDirectory, environment: environment)
     }
 
     // MARK: - Task 013: onboarding
@@ -175,6 +178,7 @@ public final class Workbench {
         if isRefreshing { return }
         isRefreshing = true
         defer { isRefreshing = false; hasRefreshed = true }
+        hooks.rescan()
 
         let builder: LLLCommandBuilder
         if let override = builderOverride {
@@ -358,6 +362,10 @@ public final class Workbench {
                 let events = derivedEvents(before: before, after: current, now: now,
                                             stuckAfterHours: config.rules.stuckAfterHours)
                 actions.append(contentsOf: ruleActions(for: events, board: entry.name, settings: config.rules))
+                if hooks.isActive {
+                    hooks.dispatch(hookEnvelopes(board: entry.id, team: entry.ref.teamKey, name: entry.name,
+                                                 before: before, after: current, derived: events))
+                }
             }
             lastStates[entry.id] = current
         }
