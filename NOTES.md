@@ -520,3 +520,11 @@ Plan: (1) docker rig via scripts/remote-rig.sh into /tmp/visua-028-rig; 9 more t
 Unsure of: exact resource numbers (will paste what the sampler prints); whether sampler awk one-liner works as written (brief says verified); caffeinate availability.
 
 Environment claims (verified before use): lll 1.9.0 (`lll --version`); macOS 27.2.1; arm64; docker running; image lll-remote-test:1.9.0 present; git tag task-028-base created at 85223ee (base commit).
+
+## Task 028 — done
+
+Measured (2026-12-05), both phases 30 samples each, ~5 min: idle total RSS median 249.1 MB / max 281.1 MB, total CPU median 0.0 % / max 0.2 %; activity total RSS median 270.9 MB / max 305.0 MB, total CPU median 0.0 % / max 24.4 %. App median 72.0 MB idle / 91.6 MB active; per-watch-child ~17.7 MB RSS. Children 10 in every sample; no one-shot lll children caught (count never > 10). Idle cross-check: app +0.16 s cputime over 300 s (0.053 %/core), 10 watch children each +0.03 s (0.010 %/core each).
+
+Verified: docker rig up/down clean (0 containers after); /tmp/visua-028-rig gone; no rig watchers; lsof shows only Dan's 8090/8100 listeners; viewer login works (10 teams listed from rig cwd); app had 10 watch children via the viewer config home. The app visual (window, ten boards in the sidebar) was not visually verified — no screen-sight; I verified the process tree instead.
+
+Cleanup ran forcibly even though the run completed; nothing touched ~/.config/lll. Gotcha: lll commands from the repo dir pick up the repo's .lll.toml (it points at 127.0.0.1:8090); team list/login from the rig cwd only. NOTES.md: no work needed. Gate: GATE-028-PASSED.
