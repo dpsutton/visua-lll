@@ -51,32 +51,112 @@ public final class Workbench {
         self.home = home
         self.builderOverride = builderOverride
         self.urlsOverride = urlsOverride
-        // task 013: make these `AppConfigStore.defaultDirectory(environment: environment, home: home)` and `s.load()`
-        // once AppConfigStore is implemented (placeholders so earlier tests keep running against the stubs).
-        let s = store ?? AppConfigStore(directory: URL(fileURLWithPath: home).appendingPathComponent(".config/visua-lll"))
+        let s = store ?? AppConfigStore(directory: AppConfigStore.defaultDirectory(environment: environment, home: home))
         self.store = s
-        self.config = AppConfig()
+        self.config = s.load()
     }
 
     // MARK: - Task 013: onboarding
 
     /// `FolderBoards.resolve`; on success stores an `AppConfig.Folder` (replacing one with the same path),
     /// saves, refreshes, and returns the board (so the view can select it). The failure is returned as is.
-    public func addFolder(_ path: String) async -> Result<BoardRef, FolderBoardFailure> { fatalError("task 013") }
+    public func addFolder(_ path: String) async -> Result<BoardRef, FolderBoardFailure> {
+        await waitForRefresh()
+        switch await FolderBoards.resolve(folder: path, builder: defaultBuilder()) {
+        case .failure(let failure):
+            return .failure(failure)
+        case .success(let ref):
+            let next = config.adding(folder: AppConfig.Folder(path: path, apiURL: ref.apiURL, teamKey: ref.teamKey))
+            if next != config {
+                try? store.save(next)
+                config = next
+            }
+            await refresh()
+            return .success(ref)
+        }
+    }
+
     /// Removes the folder from `config`, saves, refreshes (entries of a URL nobody lists any more are stopped and dropped).
-    public func removeFolder(_ path: String) async { fatalError("task 013") }
+    public func removeFolder(_ path: String) async {
+        await waitForRefresh()
+        let next = config.removing(folderPath: path)
+        if next != config {
+            try? store.save(next)
+            config = next
+        }
+        await refresh()
+    }
+
     /// `AppConfig.normalizeServerURL`; nil -> `CommandFailure(exitCode: 2, diagnostic: nil)` without running anything.
     /// The server is the existing one with that URL, else a new one (id: 8 lowercase hex characters of a UUID).
     /// `ServerLogin.login` into `store.configHome(for:)`; on failure nothing is stored (a new folder is removed
     /// again) and the failure is returned; on success the server is stored, saved, and `refresh()` runs. nil = success.
-    public func addServer(url: String, token: String) async -> CommandFailure? { fatalError("task 013") }
+    public func addServer(url: String, token: String) async -> CommandFailure? {
+        await waitForRefresh()
+        guard let normalized = AppConfig.normalizeServerURL(url) else {
+            return CommandFailure(exitCode: 2, diagnostic: nil)
+        }
+        let existing = config.servers.first(where: { $0.url == normalized })
+        let isNew = existing == nil
+        let server = existing ?? AppConfig.RemoteServer(id: String(UUID().uuidString.lowercased().prefix(8)), url: normalized)
+        let failure = await ServerLogin.login(url: normalized, token: token,
+                                              configHome: store.configHome(for: server),
+                                              builder: defaultBuilder())
+        if let failure {
+            if isNew {
+                try? store.removeFiles(of: server)
+            }
+            return failure
+        }
+        let next = config.adding(server: server)
+        try? store.save(next)
+        config = next
+        await refresh()
+        return nil
+    }
+
     /// Stops and drops the server's entries, removes it from `config`, deletes its files, saves.
-    public func removeServer(id: String) async { fatalError("task 013") }
+    public func removeServer(id: String) async {
+        await waitForRefresh()
+        let server = config.servers.first(where: { $0.id == id })
+        let next = config.removing(serverID: id)
+        if next != config {
+            try? store.save(next)
+            config = next
+        }
+        for entry in entries where entry.serverID == id {
+            entry.session.stop()
+        }
+        entries = entries.filter { $0.serverID != id }
+        if let server {
+            try? store.removeFiles(of: server)
+        }
+        await refresh()
+    }
+
     /// `config.hiding(_:)` / `unhiding(_:)`, then save. Sessions keep running (cheap, and unhide is instant).
-    public func hide(boardID: String) { fatalError("task 013") }
-    public func unhide(boardID: String) { fatalError("task 013") }
+    public func hide(boardID: String) {
+        let next = config.hiding(boardID)
+        if next != config {
+            try? store.save(next)
+            config = next
+        }
+    }
+
+    public func unhide(boardID: String) {
+        let next = config.unhiding(boardID)
+        if next != config {
+            try? store.save(next)
+            config = next
+        }
+    }
+
     /// The hidden entries, in `entries` order (for an "unhide" list).
-    public var hidden: [Entry] { fatalError("task 013") }
+    public var hidden: [Entry] {
+        entries.filter { config.hiddenBoards.contains($0.id) }
+    }
+
+    // MARK: - Refresh
 
     /// Discovers boards and reconciles `entries`: new boards get a started session; boards that a
     /// reachable server no longer lists are stopped and removed; boards of an unreachable server are kept.
@@ -107,45 +187,99 @@ public final class Workbench {
         }
         lllPath = builder.executable
 
-        let urls = urlsOverride ?? Discovery.serverURLs(environment: environment, home: home)
-        let servers = await Discovery.boards(urls: urls, builder: builder)
-        self.servers = servers
+        // Folders: re-resolve each; keep stored values on failure; update and save on change.
+        var nextConfig = config
+        var folderURLs: [String] = []
+        var folderChanged = false
+        for folder in config.folders {
+            switch await FolderBoards.resolve(folder: folder.path, builder: builder) {
+            case .failure:
+                folderURLs.append(folder.apiURL)
+            case .success(let ref):
+                if folder.apiURL != ref.apiURL || folder.teamKey != ref.teamKey {
+                    nextConfig = nextConfig.adding(folder: AppConfig.Folder(path: folder.path, apiURL: ref.apiURL, teamKey: ref.teamKey))
+                    folderChanged = true
+                }
+                folderURLs.append(ref.apiURL)
+            }
+        }
+        if folderChanged {
+            try? store.save(nextConfig)
+            config = nextConfig
+        }
 
-        // Discovery-order reconcile: server by server (in urls order), teams in the server's order.
+        // The server list: default (own login + folders) first, then remotes.
+        let urls = urlsOverride ?? Discovery.serverURLs(environment: environment, home: home)
+        var defaultURLs = Array(urls)
+        for url in folderURLs where !defaultURLs.contains(url) {
+            defaultURLs.append(url)
+        }
+
+        var remoteBuilders: [(server: AppConfig.RemoteServer, builder: LLLCommandBuilder)] = []
+        for server in config.servers {
+            remoteBuilders.append((server, builder.with(configHome: store.configHome(for: server))))
+        }
+
+        var allServers: [ServerBoards] = []
+        if !defaultURLs.isEmpty {
+            allServers.append(contentsOf: await Discovery.boards(urls: defaultURLs, builder: builder))
+        }
+        for (server, remoteBuilder) in remoteBuilders {
+            allServers.append(contentsOf: await Discovery.boards(urls: [server.url], builder: remoteBuilder))
+        }
+        self.servers = allServers
+
+        // Reconcile.
         var kept: [Entry] = []
         var keptIDs = Set<String>()
-        let answered = Set(servers.filter { $0.failure == nil }.map(\.url))
-        for server in servers where server.failure == nil {
+        var urlToServerID: [String: String?] = [:]
+        var urlToBuilder: [String: LLLCommandBuilder] = [:]
+        for url in defaultURLs {
+            urlToServerID[url] = nil
+            urlToBuilder[url] = builder
+        }
+        for (server, remoteBuilder) in remoteBuilders {
+            urlToServerID[server.url] = server.id
+            urlToBuilder[server.url] = remoteBuilder
+        }
+
+        let answeredURLs = Set(allServers.map(\.url))
+        for server in allServers where server.failure == nil {
             for team in server.teams where !team.archived {
                 let board = BoardRef(apiURL: server.url, teamKey: team.key)
                 let name = team.name.isEmpty ? team.key : team.name
-                if let index = entries.firstIndex(where: { $0.ref.id == board.id }) {
-                    var entry = entries[index]
+                let sid = urlToServerID[server.url] ?? nil
+                if let index = self.entries.firstIndex(where: { $0.ref.id == board.id }) {
+                    var entry = self.entries[index]
                     entry.name = name
                     kept.append(entry)
                 } else {
-                    let session = BoardSession(board: board, builder: builder)
+                    let b = urlToBuilder[server.url] ?? builder
+                    let session = BoardSession(board: board, builder: b)
                     session.start()
-                    kept.append(Entry(ref: board, name: name, session: session))
+                    kept.append(Entry(ref: board, name: name, session: session, serverID: sid))
                 }
                 keptIDs.insert(board.id)
             }
         }
-        // Entries whose server failed this time or is no longer in urls are kept as they are.
-        for entry in entries where !answered.contains(entry.ref.apiURL) {
-            kept.append(entry)
-        }
-        // Existing entries that a successful server no longer lists are dropped.
-        for entry in entries where answered.contains(entry.ref.apiURL) && !keptIDs.contains(entry.id) {
-            entry.session.stop()
+        for entry in self.entries where !keptIDs.contains(entry.id) {
+            if answeredURLs.contains(entry.ref.apiURL) {
+                if let failure = allServers.first(where: { $0.url == entry.ref.apiURL })?.failure {
+                    _ = failure
+                    kept.append(entry)
+                } else {
+                    entry.session.stop()
+                }
+            } else {
+                entry.session.stop()
+            }
         }
         self.entries = kept
     }
 
     /// Display order: most `waitingForMe` first, then most recent `lastActivity` (nil last), then name.
-    /// Task 013: entries whose id is in `config.hiddenBoards` are left out (so is their `totalWaiting`).
     public var sorted: [Entry] {
-        entries.sorted { a, b in
+        entries.filter { !config.hiddenBoards.contains($0.id) }.sorted { a, b in
             let sa = sidebarSummary(a.session.state)
             let sb = sidebarSummary(b.session.state)
             if sa.waitingForMe != sb.waitingForMe { return sa.waitingForMe > sb.waitingForMe }
@@ -165,7 +299,7 @@ public final class Workbench {
 
     /// Sum of `waitingForMe` over all entries (the Dock badge).
     public var totalWaiting: Int {
-        entries.reduce(0) { $0 + sidebarSummary($1.session.state).waitingForMe }
+        entries.filter { !config.hiddenBoards.contains($0.id) }.reduce(0) { $0 + sidebarSummary($1.session.state).waitingForMe }
     }
 
     /// `retry()` on every session that is `.needsLogin` or `.offline` (used when the app is re-activated).
@@ -184,6 +318,22 @@ public final class Workbench {
     public func stopAll() {
         for entry in entries {
             entry.session.stop()
+        }
+    }
+
+    // MARK: - private
+
+    private func defaultBuilder() -> LLLCommandBuilder {
+        if let override = builderOverride { return override }
+        if let path = Discovery.locateLLL(environment: environment) {
+            return LLLCommandBuilder(executable: path, baseEnvironment: environment, home: home)
+        }
+        return LLLCommandBuilder(executable: "lll", baseEnvironment: environment, home: home)
+    }
+
+    private func waitForRefresh() async {
+        while isRefreshing {
+            try? await Task.sleep(nanoseconds: 50_000_000)
         }
     }
 }

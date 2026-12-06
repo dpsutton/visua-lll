@@ -1,11 +1,15 @@
 # Handoff (state of the build; the orchestrator keeps this current)
 
-Updated: 2026-12-05 evening.
+Updated: 2026-12-05 evening (orchestrator: Opus).
 
 ## Running right now
-- Board server: `lll new "visua-lll" --key VIS --no-open` (API 127.0.0.1:8090, web :8100). It is a background command of the director session; if that session ended, start it again in a terminal.
-- `scripts/wake-director.sh`: must be re-armed in the background after every wake-up (pass the last cursor it printed).
-- Task 012, second pass (`scripts/run-task.sh 012 "…correction…"`): first pass ended before the issue detail panel was finished; gate said "snapshots are identical".
+- Board server (`lll new "visua-lll" --key VIS --no-open`), `scripts/wake-director.sh` (re-arm after each wake-up).
+- Task 013 onboarding (`scripts/run-task.sh 013`), spec by the Fable planner. Before accepting, its gate log must show REMOTE-CHECK-PASSED (docker rig), not SKIPPED.
+
+## Runway (queued, prepared, not yet committed)
+- `.queue/014/` search, keyboard, board order; `.queue/015/` icon candidates + app bundle. Each holds the brief, stubs and acceptance tests to copy over the repo.
+- `.queue/_held/scripts/run-queue.sh`: after 013 is accepted, move it to `scripts/`, commit, then run `scripts/run-queue.sh 014 015` in the background. It applies each staged task, commits, tags `task-NNN-base`, runs the worker and gate, and stops at the first non-PASSED. Review each passed task afterwards (gate rerun, snapshot, diff) and close its issues.
+- 016 resource measurement is not staged: it needs ~10 live boards; plan it with the planner (isolated config homes, several `lll new` servers or the docker rig).
 
 ## Done and accepted
 001 skeleton · 002 fixtures · 003 models/decoding · 004 state/reduce/plan · 005 derived/invocation/config · 006 runner/watch process · 007 board session · 008 discovery + visua-probe (proven against real lll) · 010 workbench, sidebar, board · 011 dark visual pass.
