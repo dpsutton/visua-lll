@@ -287,3 +287,11 @@ Search, keyboard navigation and board order. (A) LLLCore Ordering.swift (orderBo
 Unsure of: whether BoardSession exposes `.client` (used by IssueDetailModel/showDetail — yes, verified: detailModel = IssueDetailModel(client: entry.session.client)), the kind symbol for search hits (search.json has kind "doc"; issue hits presumably "issue" — check fixture/real data), search hit doc linking (not in fixtures; fall back to doc body if cheap lookup fails).
 
 Verified: stubs fatalError'd; AcceptanceOrderingTests pins both functions; AcceptanceSearchTests pins debounce/failure behavior with Fake builder; fake-lll serves search.json for `search` with any text; snapshot-mode arg parsing pattern is --snapshot-mode/--snapshot-issue/--snapshot-welcome.
+
+## Task 014 — verified
+
+Done: Ordering.swift (orderBoards + moving, both pinned by AcceptanceOrderingTests), debounced SearchModel (generation counter + Task.sleep, no debounce-without-guard), Workbench sorted via orderBoards + move/resetOrder (saved via store.save like task 013), search panel overlay (~560pt; @FocusState TextField; rows: kind symbol, group monospaced, title, state, first snippet line muted caption; Return/click opens issue detail via task-012 panel; doc hit → new DocDetailPanel showing BoardClient.docBody in the 420pt panel; Esc closes; one SearchModel per open panel), ⌘K (Search menu), ⌘↑/⌘↓ (Boards menu, prev/next), sidebar rows gain Move Up/Move Down/Reset Order (+ Hide), snapshot mode --snapshot-search TEXT opens the VIS board panel with the query typed in.
+
+Gate: scripts/gate.sh 014 -> GATE-014-PASSED (swift build, 3x swift test with AcceptanceOrdering + AcceptanceSearch passing, protected files unchanged, no fatalError stubs, no forbidden imports, orderBoards in Sources/LLLClient, snapshot PNG 324803 bytes > 30000, no leftover lll watch children).
+
+Unverified: actual layout/interaction of the search panel (headless snapshot first render only); the ⌘K and ⌘↑/⌘↓ menu shortcuts; the Move Up/Down/Reset Order context menu items; doc-hit panel (only real doc hit used is from the search fixture; the panel was not opened with a real doc hit in snapshot). Dan reads the PNG; live use is manual.
