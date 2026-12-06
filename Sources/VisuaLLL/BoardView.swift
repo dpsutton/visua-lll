@@ -12,6 +12,8 @@ struct BoardView: View {
     var onSelect: (String) -> Void = { _ in }
     /// Snapshot mode passes true so the held state renders without a key press.
     var snapshotHoldGraph: Bool = false
+    /// Session-only override for snapshot mode — never written to UserDefaults.
+    var directionOverride: String? = nil
 
     /// True after the board has settled on screen (and on a real key press) — drives the
     /// morph. In snapshot mode the same flip happens automatically a beat after launch so
@@ -20,14 +22,19 @@ struct BoardView: View {
     @State private var gDown = false
     @State private var keyMonitor: Any? = nil
 
+    @AppStorage("graphDirection") private var storedDirection = GraphDirection.logjam
+
     init(entry: Workbench.Entry, onSelect: @escaping (String) -> Void = { _ in },
-         snapshotHoldGraph: Bool = false) {
+         snapshotHoldGraph: Bool = false, directionOverride: String? = nil) {
         self.entry = entry
         self.onSelect = onSelect
         self.snapshotHoldGraph = snapshotHoldGraph
+        self.directionOverride = directionOverride
     }
 
     private var state: BoardState { entry.session.state }
+
+    private var direction: String { directionOverride ?? storedDirection }
 
     var body: some View {
         let state = self.state
@@ -35,7 +42,7 @@ struct BoardView: View {
         return ZStack(alignment: .topLeading) {
             boardLayer(columns(state), state, held: held)
             if held, !model.nodes.isEmpty {
-                GraphCanvas(model: model, state: state, onSelect: onSelect)
+                GraphCanvas(model: model, state: state, onSelect: onSelect, direction: direction)
                     .transition(.opacity)
                     .offset(y: held ? 0 : 18)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

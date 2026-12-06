@@ -13,6 +13,7 @@ struct VisuaLLLApp: App {
     @State private var searchTick = 0
     @State private var boardStepValue = 0
     @State private var boardStepTick = 0
+    @AppStorage("graphDirection") private var graphDirection = GraphDirection.logjam
 
     var body: some Scene {
         WindowGroup("visua-lll") {
@@ -54,6 +55,12 @@ struct VisuaLLLApp: App {
                     .keyboardShortcut(KeyEquivalent(Character("3")), modifiers: [.option, .command])
                 Button("Graph") { mode = .graph }
                     .keyboardShortcut(KeyEquivalent(Character("4")), modifiers: [.option, .command])
+                Divider()
+                Button("Graph Direction") {
+                    graphDirection = graphDirection == GraphDirection.logjam
+                        ? GraphDirection.unlocks
+                        : GraphDirection.logjam
+                }
             }
         }
     }
@@ -87,6 +94,7 @@ struct RootView: View {
     @State private var searchModel: SearchModel?
     @State private var searchText = ""
     @State private var selectedDoc: (slug: String, title: String)?
+    @State private var snapshotGraphDirection: String? = nil
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -254,13 +262,14 @@ struct RootView: View {
     private func modeContent(_ entry: Workbench.Entry) -> some View {
         switch mode {
         case .board:
-            BoardView(entry: entry, onSelect: selectIssue, snapshotHoldGraph: snapshotHoldGraph)
+            BoardView(entry: entry, onSelect: selectIssue, snapshotHoldGraph: snapshotHoldGraph,
+                      directionOverride: snapshotGraphDirection)
         case .attention:
             AttentionView(entry: entry, onSelect: selectIssue)
         case .activity:
             ActivityView(entry: entry, onSelect: selectIssue)
         case .graph:
-            GraphView(entry: entry, onSelect: selectIssue)
+            GraphView(entry: entry, onSelect: selectIssue, directionOverride: snapshotGraphDirection)
         }
     }
 
@@ -270,6 +279,7 @@ struct RootView: View {
         await workbench.refresh()
         if let snapshot = Snapshot.parse(CommandLine.arguments) {
             snapshotHoldGraph = snapshot.holdGraph
+            snapshotGraphDirection = snapshot.graphDirection
             // Snapshot mode: show the VIS board and apply the requested mode/issue.
             if let vis = workbench.sorted.first(where: { $0.ref.teamKey == "VIS" }) {
                 skipSelectionReset = true

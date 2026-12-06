@@ -2,44 +2,143 @@ import SwiftUI
 import LLLCore
 import LLLClient
 
+/// The graph direction setting: "logjam" (the default) puts the layered roots
+/// — the work that is blocking — on the RIGHT and everything waiting behind
+/// them piles up to its left. "unlocks" is the mirror: roots on the left,
+/// blocked work to their right.
+enum GraphDirection {
+    static let logjam = "logjam"
+    static let unlocks = "unlocks"
+
+    static func isLogjam(_ direction: String) -> Bool { direction != GraphDirection.unlocks }
+}
+
+/// The view-side drawing of a GraphModel: done/cancelled ghosts (and their edges)
+/// removed, rows re-indexed over the drawn nodes, and the max layer recomputed
+/// over the nodes that are actually drawn.
+struct GraphDrawing {
+    /// Drawn nodes in drawing order (by layer, then order within the layer).
+    let nodes: [GraphNode]
+    /// Edges with both endpoints drawn.
+    let edges: [GraphEdge]
+    /// The greatest layer among drawn nodes (0 when nothing is drawn).
+    let maxLayer: Int
+    /// maxLayer + 1; 0 when nothing is drawn.
+    let columns: Int
+    /// Taken from the row index over drawn nodes (0 when nothing is drawn).
+    let rows: Int
+    /// Node id → row index within its layer (re-indexed over drawn nodes).
+    let rowOf: [String: Int]
+    /// Greatest transitiveUnblocks among drawn open nodes (0 when none).
+    let maxTransitive: Int
+
+    init(nodes: [GraphNode], edges: [GraphEdge], maxLayer: Int, columns: Int, rows: Int,
+         rowOf: [String: Int], maxTransitive: Int) {
+        self.nodes = nodes
+        self.edges = edges
+        self.maxLayer = maxLayer
+        self.columns = columns
+        self.rows = rows
+        self.rowOf = rowOf
+        self.maxTransitive = maxTransitive
+    }
+
+    static func make(model: GraphModel) -> GraphDrawing {
+        // Done/cancelled ghosts (kind .closed) are not drawn; missing ids stay —
+        // they are real blockers.
+        let nodes = model.nodes
+            .filter { $0.kind != .closed }
+            .sorted { ($0.layer, $0.order) < ($1.layer, $1.order) }
+        let drawnIDs = Set(nodes.map(\.id))
+        let edges = model.edges.filter { drawnIDs.contains($0.from) && drawnIDs.contains($0.to) }
+        let maxLayer = nodes.map(\.layer).max() ?? 0
+        let columns = nodes.isEmpty ? 0 : maxLayer + 1
+        var rowOf: [String: Int] = [:]
+        for layer in Set(nodes.map(\.layer)).sorted() {
+            let inLayer = nodes.filter { $0.layer == layer }
+                .sorted { $0.order < $1.order }
+            for (index, node) in inLayer.enumerated() {
+                rowOf[node.id] = index
+            }
+        }
+        let rows = rowOf.values.max().map { $0 + 1 } ?? 0
+        let maxTransitive = nodes
+            .filter { $0.kind == .open }
+            .map(\.transitiveUnblocks)
+            .max() ?? 0
+        return GraphDrawing(nodes: nodes, edges: edges, maxLayer: maxLayer, columns: columns,
+                            rows: rows, rowOf: rowOf, maxTransitive: maxTransitive)
+    }
+
+    /// The column a node lives in: the mirror of x for the logjam direction
+    /// (layer L goes to the column maxLayer - L), plain layer for the unlocks
+    /// direction.
+    func column(of node: GraphNode, direction: String) -> Int {
+        GraphDirection.isLogjam(direction) ? maxLayer - node.layer : node.layer
+    }
+
+    /// Weight of a card's border and "frees N" tag: accent stroke 0.3 + 0.7 ×
+    /// count / maxCount, nil when the card unblocks nothing (no boost).
+    func weight(of node: GraphNode) -> Double? {
+        guard node.transitiveUnblocks > 0, maxTransitive > 0 else { return nil }
+        return 0.3 + 0.7 * Double(node.transitiveUnblocks) / Double(maxTransitive)
+    }
+}
+
 /// Geometry for the graph: slot size, gaps, padding, and the visible rect of each node kind.
 /// Geometry only — no logic.
 struct GraphGeometry {
-    // Left-to-right layout: a node's column is its layer, its row is its order within the layer.
+    // Left-to-right layout in the unlocks direction: a node's column is its layer,
+    // its row is its order within the layer. The logjam direction mirrors x only.
     static let slotWidth: CGFloat = 240
     static let slotHeight: CGFloat = 56
     static let columnGap: CGFloat = 80
     static let rowGap: CGFloat = 14
     static let padding: CGFloat = 24
-    /// Extra room on the right so a same-layer edge can bulge past the last column.
-    static let rightPadding: CGFloat = 64
+    /// Extra room reserved on the side where a same-layer edge bulges past the outermost column.
+    static let edgeReserve: CGFloat = 64
 
-    static let closedGhostWidth: CGFloat = 140
-    static let closedGhostHeight: CGFloat = 32
     static let missingGhostDiameter: CGFloat = 24
+
+    let direction: String
+    let drawing: GraphDrawing
+
+    init(direction: String, drawing: GraphDrawing) {
+        self.direction = direction
+        self.drawing = drawing
+    }
+
+    /// The x-inset on each side: in the unlocks direction a same-layer edge bulges
+    /// past the rightmost column; in the logjam direction it bulges past the leftmost.
+    private var leftInset: CGFloat {
+        GraphDirection.isLogjam(direction) ? Self.padding + Self.edgeReserve : Self.padding
+    }
+
+    private var rightInset: CGFloat {
+        GraphDirection.isLogjam(direction) ? Self.padding : Self.padding + Self.edgeReserve
+    }
 
     /// Top-left origin and size of the slot a node lives in.
     func slot(for node: GraphNode) -> CGRect {
-        let x = Self.padding + CGFloat(node.layer) * (Self.slotWidth + Self.columnGap)
-        let y = Self.padding + CGFloat(node.order) * (Self.slotHeight + Self.rowGap)
+        let x = leftInset + CGFloat(drawing.column(of: node, direction: direction)) * (Self.slotWidth + Self.columnGap)
+        let y = Self.padding + CGFloat(drawing.rowOf[node.id] ?? node.order) * (Self.slotHeight + Self.rowGap)
         return CGRect(x: x, y: y, width: Self.slotWidth, height: Self.slotHeight)
     }
 
-    /// The rect of the thing actually drawn: open nodes fill their slot; closed ghosts are
-    /// 140 x 32 centred in the slot; missing ghosts are a 24 pt circle centred in the slot.
+    /// The rect of the thing actually drawn: open nodes fill their slot; missing
+    /// ghosts are a 24 pt circle centred in the slot.
     func visibleRect(for node: GraphNode) -> CGRect {
         let slot = slot(for: node)
         switch node.kind {
         case .open:
             return slot
-        case .closed:
-            return CGRect(x: slot.midX - Self.closedGhostWidth / 2,
-                          y: slot.midY - Self.closedGhostHeight / 2,
-                          width: Self.closedGhostWidth,
-                          height: Self.closedGhostHeight)
         case .missing:
             let d = Self.missingGhostDiameter
             return CGRect(x: slot.midX - d / 2, y: slot.midY - d / 2, width: d, height: d)
+        case .closed:
+            // Never drawn (dropped by GraphDrawing); fall back to the slot so
+            // nothing crashes if a closed node slips past the filter.
+            return slot
         }
     }
 
@@ -54,18 +153,14 @@ struct GraphGeometry {
     }
 
     /// Content size the whole graph occupies.
-    func contentSize(for model: GraphModel) -> CGSize {
-        var perLayerMax: [Int: Int] = [:]
-        for node in model.nodes { perLayerMax[node.layer, default: 0] += 1 }
-        let columns = model.layerCount
-        let rows = perLayerMax.values.max() ?? 0
-        let width = Self.padding * 2
-            + CGFloat(columns) * Self.slotWidth
-            + CGFloat(max(0, columns - 1)) * Self.columnGap
-            + Self.rightPadding
+    func contentSize() -> CGSize {
+        let width = leftInset
+            + CGFloat(drawing.columns) * Self.slotWidth
+            + CGFloat(max(0, drawing.columns - 1)) * Self.columnGap
+            + rightInset
         let height = Self.padding * 2
-            + CGFloat(rows) * Self.slotHeight
-            + CGFloat(max(0, rows - 1)) * Self.rowGap
+            + CGFloat(drawing.rows) * Self.slotHeight
+            + CGFloat(max(0, drawing.rows - 1)) * Self.rowGap
         return CGSize(width: width, height: height)
     }
 }
@@ -77,24 +172,27 @@ struct GraphCanvas: View {
     let model: GraphModel
     let state: BoardState
     var onSelect: (String) -> Void = { _ in }
-
-    private let geometry = GraphGeometry()
+    /// Resolved direction: "logjam" (default) places roots on the right and waiters
+    /// pile up to their left; "unlocks" is the left-to-right mirror.
+    var direction: String = GraphDirection.logjam
 
     var body: some View {
-        if model.nodes.isEmpty {
+        let drawing = GraphDrawing.make(model: model)
+        if drawing.nodes.isEmpty {
             Text("No open work on this board.")
                 .font(.callout)
                 .foregroundStyle(Palette.muted)
                 .padding(24)
         } else {
-            let content = geometry.contentSize(for: model)
+            let geometry = GraphGeometry(direction: direction, drawing: drawing)
+            let content = geometry.contentSize()
             VStack(alignment: .leading, spacing: 12) {
                 headlineRow(model)
                 ScrollView([.horizontal, .vertical]) {
                     ZStack(alignment: .topLeading) {
-                        edgesCanvas(model, content)
-                        ForEach(model.nodes, id: \.id) { node in
-                            nodeView(model, node)
+                        edgesCanvas(drawing, geometry, content)
+                        ForEach(drawing.nodes, id: \.id) { node in
+                            nodeView(drawing, geometry, node)
                                 .offset(x: geometry.visibleRect(for: node).minX,
                                          y: geometry.visibleRect(for: node).minY)
                         }
@@ -134,23 +232,27 @@ struct GraphCanvas: View {
 
     // MARK: - edges
 
-    private func edgesCanvas(_ model: GraphModel, _ content: CGSize) -> some View {
+    private func edgesCanvas(_ drawing: GraphDrawing, _ geometry: GraphGeometry, _ content: CGSize) -> some View {
         Canvas { context, _ in
-            let nodesByID = Dictionary(uniqueKeysWithValues: model.nodes.map { ($0.id, $0) })
-            let ordered = model.edges.filter { $0.kind == .parent }
-                + model.edges.filter { $0.kind == .blocks }
+            let nodesByID = Dictionary(uniqueKeysWithValues: drawing.nodes.map { ($0.id, $0) })
+            let ordered = drawing.edges.filter { $0.kind == .parent }
+                + drawing.edges.filter { $0.kind == .blocks }
             for edge in ordered {
                 guard let fromNode = nodesByID[edge.from],
                       let toNode = nodesByID[edge.to] else { continue }
-                drawEdge(&context, edge: edge, from: fromNode, to: toNode)
+                drawEdge(&context, edge: edge, from: fromNode, to: toNode, geometry: geometry, direction: direction)
             }
         }
         .frame(width: content.width, height: content.height)
     }
 
     private func drawEdge(_ context: inout GraphicsContext, edge: GraphEdge,
-                          from: GraphNode, to: GraphNode) {
-        let fromPoint = geometry.anchorRight(for: from)
+                          from: GraphNode, to: GraphNode, geometry: GraphGeometry, direction: String) {
+        let logjam = GraphDirection.isLogjam(direction)
+
+        // The blocker leaves its LEFT edge (logjam) or its right edge (unlocks);
+        // the blocked issue is entered from the opposite side.
+        let fromPoint = logjam ? geometry.anchorLeft(for: from) : geometry.anchorRight(for: from)
 
         let isParent = edge.kind == .parent
         let color: Color
@@ -169,23 +271,25 @@ struct GraphCanvas: View {
         var tip: CGPoint
         var pointingLeft = false
         if from.layer == to.layer {
-            // Same-layer edge: a U to the right of both nodes, ending at the right edge of the target.
-            let toPoint = geometry.anchorRight(for: to)
+            // Same-layer edge: a U beside both nodes, ending at the target's side
+            // edge. In the logjam direction the U bulges to the left of both nodes.
+            let toPoint = logjam ? geometry.anchorLeft(for: to) : geometry.anchorRight(for: to)
             path.move(to: fromPoint)
             path.addCurve(to: toPoint,
-                          control1: CGPoint(x: fromPoint.x + 40, y: fromPoint.y),
-                          control2: CGPoint(x: toPoint.x + 40, y: toPoint.y))
+                          control1: CGPoint(x: logjam ? fromPoint.x - 40 : fromPoint.x + 40, y: fromPoint.y),
+                          control2: CGPoint(x: logjam ? toPoint.x - 40 : toPoint.x + 40, y: toPoint.y))
             tip = toPoint
-            pointingLeft = true
+            pointingLeft = !logjam
         } else {
-            // Left-to-right: leave the source's right edge, enter the target's left edge.
-            let toPoint = geometry.anchorLeft(for: to)
+            // Different layers: leave the blocker's edge, enter the blocked issue's edge.
+            let toPoint = logjam ? geometry.anchorRight(for: to) : geometry.anchorLeft(for: to)
             let dx = toPoint.x - fromPoint.x
             path.move(to: fromPoint)
             path.addCurve(to: toPoint,
                           control1: CGPoint(x: fromPoint.x + dx / 2, y: fromPoint.y),
                           control2: CGPoint(x: toPoint.x - dx / 2, y: toPoint.y))
             tip = toPoint
+            pointingLeft = logjam
         }
         context.stroke(path, with: .color(color),
                        style: StrokeStyle(lineWidth: lineWidth, dash: dash))
@@ -213,28 +317,37 @@ struct GraphCanvas: View {
     // MARK: - nodes
 
     @ViewBuilder
-    private func nodeView(_ model: GraphModel, _ node: GraphNode) -> some View {
+    private func nodeView(_ drawing: GraphDrawing, _ geometry: GraphGeometry, _ node: GraphNode) -> some View {
         switch node.kind {
         case .open:
-            openNode(model, node)
-        case .closed:
-            closedGhost(node)
+            openNode(drawing, geometry, node)
         case .missing:
             missingGhost(node)
+        case .closed:
+            EmptyView()
         }
     }
 
-    private func openNode(_ model: GraphModel, _ node: GraphNode) -> some View {
+    private func openNode(_ drawing: GraphDrawing, _ geometry: GraphGeometry, _ node: GraphNode) -> some View {
         let title = state.issues[node.id]?.title ?? ""
         let isBottleneck = model.bottleneck?.id == node.id
         let leverage = 0.03 * Double(min(node.transitiveUnblocks, 5))
+        let weight = drawing.weight(of: node)
 
         let background = RoundedRectangle(cornerRadius: 9)
             .fill(Palette.panel)
             .overlay(RoundedRectangle(cornerRadius: 9).fill(Palette.accent.opacity(leverage)))
-        let stroke = RoundedRectangle(cornerRadius: 9)
-            .strokeBorder(isBottleneck ? Palette.accent : Palette.line,
-                          lineWidth: isBottleneck ? 2 : 1)
+        let stroke: AnyView
+        if isBottleneck {
+            stroke = AnyView(RoundedRectangle(cornerRadius: 9)
+                .strokeBorder(Palette.accent, lineWidth: 2))
+        } else if let w = weight {
+            stroke = AnyView(RoundedRectangle(cornerRadius: 9)
+                .strokeBorder(Palette.accent.opacity(w), lineWidth: 1.5))
+        } else {
+            stroke = AnyView(RoundedRectangle(cornerRadius: 9)
+                .strokeBorder(Palette.line, lineWidth: 1))
+        }
 
         return Button(action: { onSelect(node.key) }) {
             VStack(alignment: .leading, spacing: 6) {
@@ -253,13 +366,13 @@ struct GraphCanvas: View {
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(Palette.muted)
                     Spacer()
-                    if node.transitiveUnblocks > 0 {
+                    if node.transitiveUnblocks > 0, let w = weight {
                         Text("frees \(node.transitiveUnblocks)")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(Palette.accent)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)
-                            .background(Palette.accent.opacity(0.16), in: Capsule())
+                            .background(Palette.accent.opacity(0.14 + 0.20 * w), in: Capsule())
                             .help(freesSentence(key: node.key, count: node.transitiveUnblocks))
                     }
                 }
@@ -277,26 +390,6 @@ struct GraphCanvas: View {
         }
         .buttonStyle(.plain)
         .help(title)
-    }
-
-    private func closedGhost(_ node: GraphNode) -> some View {
-        let stateWord = state.issues[node.id]?.state.rawValue ?? "done"
-        return Button(action: { onSelect(node.key) }) {
-            HStack(spacing: 4) {
-                Text(node.key)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Palette.muted)
-                Text(stateWord)
-                    .font(.caption2)
-                    .foregroundStyle(Palette.muted)
-            }
-            .frame(width: GraphGeometry.closedGhostWidth,
-                   height: GraphGeometry.closedGhostHeight)
-            .background(RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.line, lineWidth: 1))
-            .opacity(0.55)
-        }
-        .buttonStyle(.plain)
-        .help(node.key)
     }
 
     private func missingGhost(_ node: GraphNode) -> some View {

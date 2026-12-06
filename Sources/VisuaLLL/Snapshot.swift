@@ -13,10 +13,12 @@ enum Snapshot {
         let welcome: Bool
         let searchQuery: String?
         let holdGraph: Bool
+        let graphDirection: String?
     }
 
     /// Parses `--snapshot <path> [--snapshot-after SECONDS] [--snapshot-mode board|attention|activity|graph]
-    /// [--snapshot-issue KEY] [--snapshot-welcome] [--snapshot-search TEXT] [--snapshot-hold-graph]`
+    /// [--snapshot-issue KEY] [--snapshot-welcome] [--snapshot-search TEXT] [--snapshot-hold-graph]
+    /// [--snapshot-graph-direction logjam|unlocks]`
     /// from the command line.
     static func parse(_ arguments: [String]) -> Config? {
         var path: String?
@@ -26,6 +28,7 @@ enum Snapshot {
         var welcome = false
         var searchQuery: String?
         var holdGraph = false
+        var graphDirection: String? = nil
         var i = 0
         while i < arguments.count {
             let argument = arguments[i]
@@ -47,6 +50,11 @@ enum Snapshot {
             } else if argument == "--snapshot-hold-graph" {
                 holdGraph = true
                 i += 1
+            } else if argument == "--snapshot-graph-direction", i + 1 < arguments.count {
+                if arguments[i + 1] == "logjam" || arguments[i + 1] == "unlocks" {
+                    graphDirection = arguments[i + 1]
+                }
+                i += 2
             } else if argument == "--snapshot-search", i + 1 < arguments.count {
                 searchQuery = arguments[i + 1]
                 i += 2
@@ -55,7 +63,7 @@ enum Snapshot {
             }
         }
         guard let path else { return nil }
-        return Config(path: path, delay: delay, mode: mode, issueKey: issueKey, welcome: welcome, searchQuery: searchQuery, holdGraph: holdGraph)
+        return Config(path: path, delay: delay, mode: mode, issueKey: issueKey, welcome: welcome, searchQuery: searchQuery, holdGraph: holdGraph, graphDirection: graphDirection)
     }
 
     /// After `delay` seconds, renders the first visible window to `path` and exits.

@@ -379,3 +379,15 @@ Plan: one held flag drives both layouts — BoardView keeps the board rendered (
 Unsure of: matchedGeometryEffect across the LazyVStack-in-ScrollView (will verify visually in the held snapshot; if rects jump, fall back to the prompt's simpler ZStack/.position approach); whether the NSEvent monitor behaves in the headless snapshot (smoke-checked by the gate's snapshot diff).
 
 Verified claims: git tree clean on main before start (`git status --porcelain` empty); task-020-base tag exists (`git tag -l` → task-020-base); VIS-29 exists (will view); gate greps (no forbidden imports in Sources/VisuaLLL; addLocalMonitorForEvents present) — the implementation must keep these.
+
+## Task 021 — plan
+
+Graph direction setting (logjam default) + hide done issues in the graph. Priorities:
+1. Direction = x-mirror: logjam places layer L at column (maxLayer - L); edges keep blocker→blocked (arrows point left); anchors swap sides; same placement function for Graph mode and the ⌘G morph (both use GraphCanvas).
+2. Done/cancelled ghosts and their edges not drawn; missing-id ghosts stay; maxLayer recomputed over drawn nodes.
+3. Weight: border + "frees N" tag stronger with transitiveUnblocks (accent stroke opacity ~0.3 + 0.7 × count/maxCount; subtle).
+4. Views only; LLLCore/LLLClient/Tests untouched.
+
+Unsure of: exact weighting curve (allowed to leave to me), Picker placement/wording, and how the snapshot flag should avoid writing UserDefaults — plan: snapshot override parameter threaded through GraphView/BoardView into GraphCanvas; @AppStorage("graphDirection") untouched for the picture.
+
+Read first: tasks/021-graph-direction.md, Sources/VisuaLLL/GraphView.swift, GraphCanvas.swift, BoardView.swift (⌘G morph), VisuaLLLApp.swift, Snapshot.swift, Palette.swift; Sources/LLLCore/Graph.swift (read only).
