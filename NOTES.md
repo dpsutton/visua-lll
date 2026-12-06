@@ -295,3 +295,21 @@ Done: Ordering.swift (orderBoards + moving, both pinned by AcceptanceOrderingTes
 Gate: scripts/gate.sh 014 -> GATE-014-PASSED (swift build, 3x swift test with AcceptanceOrdering + AcceptanceSearch passing, protected files unchanged, no fatalError stubs, no forbidden imports, orderBoards in Sources/LLLClient, snapshot PNG 324803 bytes > 30000, no leftover lll watch children).
 
 Unverified: actual layout/interaction of the search panel (headless snapshot first render only); the ⌘K and ⌘↑/⌘↓ menu shortcuts; the Move Up/Down/Reset Order context menu items; doc-hit panel (only real doc hit used is from the search fixture; the panel was not opened with a real doc hit in snapshot). Dan reads the PNG; live use is manual.
+
+## Task 015 — plan
+
+Three icon candidates + `scripts/bundle.sh` producing `dist/VisuaLLL.app`.
+- Tools/MakeIcon.swift: standalone script, `swift Tools/MakeIcon.swift OUTDIR A|B|C`; writes OUTDIR/VisuaLLL.iconset/ (16,32,128,256,512 at 1x and 2x) + OUTDIR/CANDIDATE.png at 512px. mb-env geometry (892/1024 tile, radius 198, soft shadow, thin light edge); dark canvas tile + mint glyph.
+- Candidates: A = `rectangle.split.3x1.fill` board columns; B = `checklist`; C = three hand-drawn vertical strokes for "lll".
+- scripts/bundle.sh: swift build -c release; render all three candidates to dist/icon-candidates/; iconset for chosen candidate (Tools/icon-choice, default A); iconutil; assemble app; Info.plist (CFBundleName visua-lll, etc., no LSUIElement); ad-hoc codesign; print app path.
+- .gitignore += dist/; README "Build the app" paragraph.
+
+Unsure of: whether `swift` resolves AppKit on this machine from a script (mb-env uses the same pattern — assumed yes); whether the release build links as expected (will run `swift build -c release`).
+
+## Task 015 — verified
+
+Gate: scripts/gate.sh 015 → GATE-015-PASSED (swift build -c release; three icon candidates rendered and distinct; dist/VisuaLLL.app assembled with executability, icns, Info.plist values, ad-hoc codesign, no LSUIElement; bundled app snapshot ran, exit 0, PNG 34 KB+; protected files unchanged; dist/ in .gitignore).
+
+Also verified: tool renders all sizes (16/32/128/256/512 at 1x and 2x/1024px), 16px PNGs are non-trivial (icon_16x16.png ≈ 545 B; a blank icon would be ~100 B), three preview PNGs differ (md5), 512px previews all 512x512.
+
+Unverified: the actual look of the three candidates and the bundled app icon — I cannot see images. Dan: `open dist/icon-candidates/` to pick A/B/C; `open dist/VisuaLLL.app` and Cmd-Tab.
