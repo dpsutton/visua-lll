@@ -409,3 +409,11 @@ Graph cards: "claimed: NAME" capsule (IssueCard style) when issue.claim != nil; 
 Unsure of: exact graph-card placement of the capsule (latitude allows first or last line) and how the acceptance grep (claim/needsDirectorLabel in GraphView.swift) is meant to be met (GraphView.swift is a wrapper; GraphCanvas is the shared card rendering). Plan: put the claim capsule + needs-director hand components in GraphView.swift (the graph's presentation file) and use them from GraphCanvas.swift, so both Graph mode and the ⌘G morph get them.
 
 Claim/start VIS-31. Gate: scripts/gate.sh 022.
+
+## Task 022 — session result
+
+Gate: scripts/gate.sh 022 -> GATE-022-PASSED (build clean, 43/43 tests, protected files unchanged since task-022-base, app-target grep clean, graph snapshot rendered + freshly captured, no new watch children).
+
+Done: graph cards show "claimed: NAME" capsule + amber hand.raised.fill (same styles as board cards) in the first/last line — the shared open-card rendering in GraphCanvas.swift, marks defined in GraphView.swift; graph legend now reads "→ waits on" (logjam) / "→ unlocks" (unlocks); arrows always point right — logjam draws blocked (left) → blocker (right), unlocks unchanged (blocker left → blocked right); drawing changes only, model edge direction untouched (same-layer U kept, tip always points right); sidebar counts line gets layoutPriority(1), fixedSize badges, wraps to 2 lines (was lineLimit(1) truncate).
+
+Unverified beyond the acceptance block: visual look of the same-layer U-shape edges (live board has none), the ⌘G morph while held (shares GraphCanvas; unverified), sidebar wrapped-counts layout under live interaction; needs-director hand untested on this board (no needs-director-labeled open issue right now). Snapshot review: .runs/022-graph.png (logjam) and the unlocks-mode capture verified by hand — capsules, arrows, legend all render as expected; 30KB+ PNG gate passed twice.
