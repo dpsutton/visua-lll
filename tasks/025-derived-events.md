@@ -1,6 +1,6 @@
 # 025: derived events in the core (M5 foundation)
 
-Status: todo · lll issue VIS-22 · first task taken from the board by `scripts/worker.sh` (D16)
+Status: accepted · lll issue VIS-22 · first task taken from the board by `scripts/worker.sh` (D16)
 
 ## Goal
 A pure function in LLLCore that compares the board before and after a change and says what happened in terms a person cares about. M5's rules (VIS-23) and hooks (VIS-24) are built on it.
@@ -67,4 +67,4 @@ If a row contradicts the rules, ask @director with the row and what you computed
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05 (orchestrator): accepted at cfe08dc. First task driven by the board (D16): lll issue next offered VIS-22, worker.sh claimed it, the agent wrote 11 row tests and the code, worker.sh reported the gate and moved it to in-review, which woke the orchestrator. Closed without a forced release.
