@@ -1,6 +1,6 @@
 # 024: fewer edge crossings in the graph
 
-Status: todo · lll issue VIS-32 · review notes at the bottom
+Status: accepted · lll issue VIS-32 · review notes at the bottom
 
 ## Goal
 Order nodes within each layer so edges cross less, while keeping today's order as the tie-break. A pure change to `graph(_:)` in `Sources/LLLCore/Graph.swift`; the views pick it up unchanged.
@@ -53,4 +53,4 @@ If a row seems to contradict the rule, or an existing acceptance test pins an or
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05 (orchestrator): accepted, first run plus one question. First task specified as an example table: the worker wrote six tests, one per row, faithfully. Its question was right: the sweeps change orders the task-018 acceptance test pinned; orchestrator updated those expectations to the worker's computed values.

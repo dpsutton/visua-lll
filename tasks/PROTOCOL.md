@@ -5,7 +5,7 @@ Every worker prompt says "follow tasks/PROTOCOL.md". The task file wins where th
 ## Start
 1. Within a minute: add a "Task NNN" section to NOTES.md (up to about 15 lines: plan, what you are unsure of). Then make the first file or run the first command. If you have been reasoning for a while without a tool call, stop, write your thinking into NOTES.md, and run something.
 2. Board identity: begin every shell command that uses `lll` with `. ./agent-inkling.env; export LLL_AUTO_UPDATE=0;`. Never print, copy or commit that file or its values.
-3. Claim the task's issue: `lll issue start KEY --team VIS && lll issue claim KEY --team VIS`.
+3. Your issue is already claimed and started for you by `scripts/worker.sh` (it took it from the board with `lll issue next --claim`). Do not claim, start, release or change its state yourself.
 
 ## While working
 - Do only this task. Ideas and follow-ups go in NOTES.md under "Later".
@@ -33,6 +33,6 @@ When you need a decision, or are stuck after two attempts at the same problem:
 
 ## Finish
 1. Run the task's whole Acceptance block (or `scripts/gate.sh NNN`) and show the output. It must end with `GATE-NNN-PASSED`.
-2. `lll issue comment KEY --team VIS "Gate passed at $(git rev-parse --short HEAD). <one line: what you could not verify>"`
-3. `lll issue update KEY --team VIS --state in-review`
+2. `lll issue comment KEY --team VIS 'Done. <one line: what you could not verify>'` (single quotes, no backticks).
+3. Stop. `scripts/worker.sh` runs the gate again, reports the result on the issue and moves it to in-review; do not change its state yourself.
 4. End with a short list of what you could not verify yourself. You cannot see the UI; say so for view tasks.

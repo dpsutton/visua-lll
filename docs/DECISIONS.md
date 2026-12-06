@@ -105,3 +105,14 @@ Built-in rules with switches cover common cases; anything else runs as an execut
 ## D15. The graph is layered by blocked_by only; parent edges are drawn, not layered. (planner, 2026-12-05)
 
 Layer = longest path from the roots over `blocks` edges; order within a layer = priority rank then number (as `columns` sorts); cycles are broken by Kahn's algorithm with a cut at the smallest sort key, the cut edges flagged `cycle`. Why: blocked_by is the dependency the view exists to show; a parent is a grouping, and the common "epic blocked by its own subtasks" pattern would make every parent/child pair a two-cycle if both kinds moved nodes. Unblock counts: `direct` = issues for which this one is the only blocker still open; `transitive` = the cascade that follows if each freed issue is finished in turn (issues that also wait for something else never count; a missing blocker never resolves). Revisit: group children next to their parent within a layer if real boards look scattered.
+
+## D16. The lll board drives the loop (Dan, 2026-12-05)
+
+Until now the board mirrored state kept by the orchestrator (roadmap, task files, status files, script exits); only worker questions really ran through lll. From now on the board is the queue and the record:
+
+- A task is ready for the worker when its issue is open, all its blockers are done (lll's own readiness), and it carries the label `agent-ready`. The issue description names the brief: `Brief: tasks/NNN-name.md`. Order among ready tasks is lll's: `lll issue next` (priority, age, most-unblocking).
+- `scripts/worker.sh` (bot-inkling) loops: `lll issue next --label agent-ready --exclude-label needs-director --claim --wait`, start, run the agent on the brief, run the gate, comment the result, move to in-review (pass) or label `gate-failed` (fail), release the claim. It holds no plan of its own.
+- `scripts/wake-orchestrator.sh` wakes the orchestrator on board events only: an `@director` comment or an issue entering in-review. Accepting is closing the issue (no forced release: the worker released it). A correction is a comment containing `@inkling correction: …` plus re-adding `agent-ready` and removing `gate-failed`.
+- Dependencies are recorded as blocked-by edges when issues are created; the orchestrator no longer sequences tasks itself, it only marks them ready.
+- Why: lll's promise is agent coordination through the board. With the board as the queue, anyone can restart the loop from the board alone, and a second worker (VIS-27) is a second `worker.sh`.
+- Replaces: `scripts/run-task.sh` and `scripts/run-queue.sh` (kept for reference), `tasks/NNN.status` files, `.queue/` staging.
