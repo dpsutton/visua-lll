@@ -63,16 +63,16 @@ private func node(_ model: GraphModel, _ id: String) -> GraphNode? {
     @Test func nodesLayersAndOrder() {
         let m = graph(mainBoard())
         #expect(m.layerCount == 3)
-        // sorted by (layer, order); within a layer: open by rank then number, then closed, then missing
-        #expect(m.nodes.map(\.key) == ["T-1", "T-8", "T-5", "T-9", "", "T-2", "T-7", "T-3", "T-6", "T-4"])
+        // sorted by (layer, order); order = priority-based start, then barycenter sweeps (task 024)
+        #expect(m.nodes.map(\.key) == ["T-1", "T-8", "T-9", "T-5", "", "T-2", "T-3", "T-7", "T-6", "T-4"])
         #expect(m.nodes.map(\.layer) == [0, 0, 0, 0, 0, 1, 1, 1, 1, 2])
         #expect(m.nodes.map(\.order) == [0, 1, 2, 3, 4, 0, 1, 2, 3, 0])
-        #expect(m.nodes.map(\.kind) == [.open, .open, .open, .closed, .missing, .open, .open, .open, .open, .open])
+        #expect(m.nodes.map(\.kind) == [.open, .open, .closed, .open, .missing, .open, .open, .open, .open, .open])
         #expect(node(m, "i1") == GraphNode(id: "i1", key: "T-1", kind: .open, layer: 0, order: 0, ready: true,
                                            directUnblocks: 2, transitiveUnblocks: 3))
         #expect(node(m, "i6") == GraphNode(id: "i6", key: "T-6", kind: .open, layer: 1, order: 3, ready: false,
                                            directUnblocks: 0, transitiveUnblocks: 0))
-        #expect(node(m, "i9") == GraphNode(id: "i9", key: "T-9", kind: .closed, layer: 0, order: 3, ready: false,
+        #expect(node(m, "i9") == GraphNode(id: "i9", key: "T-9", kind: .closed, layer: 0, order: 2, ready: false,
                                            directUnblocks: 0, transitiveUnblocks: 0))
         #expect(node(m, "elsewhere") == GraphNode(id: "elsewhere", key: "", kind: .missing, layer: 0, order: 4,
                                                   ready: false, directUnblocks: 0, transitiveUnblocks: 0))
@@ -117,7 +117,7 @@ private func node(_ model: GraphModel, _ id: String) -> GraphNode? {
         let s = cascadeBoard()
         let m = graph(s)
         #expect(m.layerCount == 3)
-        #expect(m.nodes.map(\.key) == ["T-1", "T-7", "T-8", "T-6", "T-2", "T-5", "T-3", "T-4"])
+        #expect(m.nodes.map(\.key) == ["T-1", "T-7", "T-8", "T-2", "T-5", "T-6", "T-3", "T-4"])
         #expect(m.nodes.map(\.layer) == [0, 0, 0, 1, 1, 1, 2, 2])
         #expect(m.edges.count == 8)
         #expect(m.readyCount == 2)
