@@ -250,3 +250,33 @@ Options the director can rule on: (a) repair the director-owned test/fake (e.g. 
 Planner-proxy consult (not Fable — unavailable in this environment; used moonshotai/kimi-k3.1-pro-highspeed as the proxy, one question, do-not-edit rules): the bad-token step is impossible via the implementation; repair the director-owned test — replace line 192 with a `badW = bench(tmp, ["FAKE_LLL_LOGIN_FAIL": "6:not_authenticated"])` fresh workbench and change the empty-servers/empty-entries expectation to `badW`, leave the rest of the test unchanged, and re-tag task-013-base afterwards. Recorded as UNCONFIRMED until the director rules.
 
 Provisional repair in the working tree only (not committed, not re-tagged): the test file now runs the bad-token step on its own workbench; full suite is green (41 tests) as a result. This is exactly the suspected protected-path change the gate will flag until the director rules and task-013-base is re-tagged (or the repair is reverted).
+
+## Task 013 — bad-token ruling (director, comment hko1hwfn398hd8f)
+
+Option (a), approved: the orchestrator committed the repair as the protected test, re-tagged
+task-013-base at that commit (8ebaa50), and the gate now sees it as the base. The worker does not
+change the test further.
+
+## Task 013 — session result (Parts A/B/C done)
+
+Part A (pure): AppConfig, Plain, Invocation — committed 338a0ff. swift test green.
+Part B (non-Workbench + Workbench): LLLRunner stdin, AppConfigStore, FolderBoards, ServerLogin,
+Workbench — committed bde2c25 + 75d8dcc (+ 8ebaa50 test-repair re-tag by the orchestrator).
+swift test green (41 tests, 11 suites).
+Part C (views): WelcomeView (new) + VisuaLLLApp/SidebarView/DetailHeader/Snapshot edits —
+committed 4386426. swift test green; the two snapshot commands above (in-detail below).
+
+## Task 013 — Part C verification
+
+Two snapshot commands (no agent-inkling.env, machine's own lll bin/login):
+- `.build/debug/VisuaLLL --snapshot .runs/try-add.png --snapshot-after 6 --snapshot-welcome`
+  → exit 0, 2400x1520 px, 222 KB; the screen shows "Add a board" (VIS board still selected),
+  WHAT I FOUND (lll found, 1 server / 2 boards), the two cards; sidebar shows both boards, VIS selected.
+- `LLL_CONFIG_HOME=$e/lll VISUA_LLL_CONFIG_HOME=$e/visua-lll .build/debug/VisuaLLL --snapshot .runs/try-welcome.png --snapshot-after 6`
+  → exit 0, 2400x1520 px, 207 KB; first-run welcome ("Welcome to visua-lll", 0 boards,
+  "No lll login on this Mac yet"); $e/visua-lll NOT created (no config.json written); $e/lll
+  NOT written into. Verified empty by ls -la on both.
+
+Unverified beyond the acceptance tests and the gate: everything visual (the welcome screen
+layout, the folder chooser, the real paste-a-token flow, the remote board appearance, the
+explicit Hide Board context menu, the ⌘N menu item, the ADDED list rows) — all need Dan.
