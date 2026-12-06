@@ -2,7 +2,7 @@ import Foundation
 
 /// A JSON value decoded losslessly. Used for watch-event `changes`, where
 /// `{"from": …, "to": …}` values are opaque JSON.
-public enum JSONValue: Equatable, Sendable, Decodable {
+public enum JSONValue: Equatable, Sendable, Decodable, Encodable {
     case null
     case bool(Bool)
     case number(Double)
@@ -39,5 +39,23 @@ public enum JSONValue: Equatable, Sendable, Decodable {
         // Unreachable for valid JSON (decodeNil/object/array cannot fail);
         // stay lenient and treat the impossible combination as null.
         self = .null
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self {
+        case .null:
+            try c.encodeNil()
+        case .bool(let v):
+            try c.encode(v)
+        case .number(let v):
+            try c.encode(v)
+        case .string(let v):
+            try c.encode(v)
+        case .array(let v):
+            try c.encode(v)
+        case .object(let v):
+            try c.encode(v)
+        }
     }
 }

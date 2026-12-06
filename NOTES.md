@@ -504,3 +504,11 @@ Gate: scripts/gate.sh 026 -> GATE-026-PASSED (build clean; 44/44 tests pass acro
 Commits: Rules + AppConfig.rules + rows 1-7 (b004d4b), Workbench evaluateRules/setRules/ruleTicks + row 8 (7752720), app triggers + three actions + Settings window (4231aa4).
 
 Not verified (no UI, not possible from the terminal): notifications (would need a bundled build and a notification center), the Glass sound, Dock bounce and the Settings window itself. Note: `RuleActions.post` uses `Bundle.main.bundleIdentifier != nil` as the bundled-app check — under `swift run` that is nil, so notify is skipped silently as designed. The Settings window's own triggering (⌘, ) cannot be exercised here.
+
+## Task 027
+
+Plan: 1) NOTES.md plan (this section). 2) Sources/LLLCore/Hooks.swift (envelope + Encodable for JSONValue/Change + newWatchEvents + hookEnvelopes + parseHookOutput) + rows 1–10 in Tests/LLLCoreTests/HooksTests.swift → swift test → commit. 3) Sources/LLLClient/HookRunner.swift (HookProcess with SIGPIPE ignored + SIGKILL timeout, HookRunner with FIFO queue/batch drain/statuses) + AppConfigStore.hooksDirectory + rows 11–18 in Tests/LLLClientTests/HookRunnerTests.swift → swift test → commit. 4) Workbench: hooks, rescan in refresh, dispatch in evaluateRules + row 19 → swift test → commit. 5) App: onActions wiring in RootView.onAppear, Hooks card in SettingsView → swift build → commit. 6) scripts/gate.sh 027 → GATE-027-PASSED → lll comment → stop.
+
+Unsure of: exact FIFO/drain design (keeping @MainActor, withTaskGroup per batch, 1000-job cap dropping oldest); the URL of each hook's parent dir = its working directory (HookProcess.run signature has no working-directory arg; hooks live in the hooks directory so parent == directory); whether the reply parser should accept non-boolean `notify` values as false (yes, leniently).
+
+Verified so far: JSONEncoder with .sortedKeys emits recursive sorted keys, encodes Double 3.0 as `3` (so v:1 and seq/hours encode as integers), ISO8601DateFormatter with .withInternetDateTime+.withFractionalSeconds prints 2026-01-02T12:00:00.000Z (verified with a scratch swiftc program).
