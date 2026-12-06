@@ -461,3 +461,13 @@ Two existing order-pinning tests fail after the sweep is implemented (layers unc
    → actual ["T-1","T-7","T-8","T-2","T-5","T-6","T-3","T-4"].
 
 (Rows 1–5 crossing tests pass: row 1 order becomes D,C / layer 0 stays A,B / 0 crossings; row 2 unchanged; row 3 unchanged; row 4 0 crossings; row 5 layers/cycle flags as today.)
+
+## Task 024 — session result
+
+Gate: scripts/gate.sh 024 -> GATE-024-PASSED (build clean, 54/54 LLLCoreTests incl. the new GraphCrossingTests — rows 1-5, with 4 existing order-pinning assertions updated by the orchestrator to the sweep-correct values in 692e986 — and 43/43 other suites; protected files unchanged since the re-tagged task-024-base 692e986; pure LLLCore).
+
+Done: Sources/LLLCore/Graph.swift now applies 4 barycenter sweeps (layer 1 -> max using neighbours in the previous layer, then max-1 -> 0 using neighbours in the next layer, each twice, only over kept blocks edges; layers unchanged; nodes with no neighbours in the reference layer keep their current position value; sort by (barycenter, previous order); renumber 0...n-1 after each layer). Tests/LLLCoreTests/GraphCrossingTests.swift: one row per example (rows 1-4 crossings/orders, rows 2/3 unchanged-order, row 5 two-cycle layers/cycle flags as today) plus the adjacent-layer crossings-count helper.
+
+Understood from the director's answer within the wait (comment eft8nfolw1gs81p, 2026-12-05 20:41): the new orders are expected; the orchestrator updated AcceptanceGraphTests.swift (both pinned order lists, T-9 order 3->2, cascade keys, kinds) and re-tagged task-024-base to 692e986. I did not edit protected files.
+
+Unverified beyond the acceptance block: the visual effect of the crossing reduction on live boards (edge order/arrows are view-agnostic; geometry unchanged); a live-board crossing count (test rows use synthetic boards; the real FIX board was not re-measured); and row 6's acceptance-test edit was orchestrator-owned — checked only via the diff shown in 692e986.
