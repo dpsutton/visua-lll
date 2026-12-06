@@ -391,3 +391,13 @@ Graph direction setting (logjam default) + hide done issues in the graph. Priori
 Unsure of: exact weighting curve (allowed to leave to me), Picker placement/wording, and how the snapshot flag should avoid writing UserDefaults — plan: snapshot override parameter threaded through GraphView/BoardView into GraphCanvas; @AppStorage("graphDirection") untouched for the picture.
 
 Read first: tasks/021-graph-direction.md, Sources/VisuaLLL/GraphView.swift, GraphCanvas.swift, BoardView.swift (⌘G morph), VisuaLLLApp.swift, Snapshot.swift, Palette.swift; Sources/LLLCore/Graph.swift (read only).
+
+## Task 021 — session result
+
+Gate: scripts/gate.sh 021 -> GATE-021-PASSED (build clean, 43/43 tests, protected files unchanged since task-021-base 7eeed12, app-target grep clean, both snapshots rendered + distinct, no new watch children).
+
+Done: GraphCanvas.swift rewritten — GraphDrawing (drops kind==.closed ghosts + their edges; missing-id ghosts kept; rows re-indexed over drawn nodes; maxLayer recomputed over drawn nodes); GraphGeometry (columns = drawn maxLayer+1; x in logjam mode = mirrored column maxLayer - layer; same-layer U reserved on the side the mirror needs; anchors swap sides in logjam mode: blocker leaves its LEFT edge, target is entered at its RIGHT edge — arrows point left); open-card border (2pt accent for bottleneck; 1.5pt accent.opacity(0.3+0.7*count/maxCount) for boosted nodes, subtle) + "frees N" tag strengthens with transitiveUnblocks (0.14+0.20*weight capsule bg); ghost hiding for the morph too (BoardView passes the same GraphCanvas).
+
+View layer: GraphDirection enum; GraphView header with segmented Picker (Logjam ◀ / Unlocks ▶) bound to @AppStorage("graphDirection") + a capability text; VisuaLLLApp View menu gets a "Graph Direction" toggle; Snapshot gains --snapshot-graph-direction logjam|unlocks parsed into a session @State override — never written to UserDefaults; BoardView gets the same override (both Graph mode and the ⌘G morph honor it).
+
+Unverified beyond the acceptance block and gate: visual look — same-layer U-shape in logjam mode (live board has no same-layer edges), the morph while held (I saw a snapshot: it mirrors correctly), the picker interaction + View menu toggle (headless; needs Dan), exact weighting curve feel (subtle; needs Dan).
