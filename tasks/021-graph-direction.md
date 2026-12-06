@@ -1,6 +1,6 @@
 # 021: graph direction setting, logjam by default; hide done issues
 
-Status: todo · lll issue VIS-30 · review notes at the bottom
+Status: accepted · lll issue VIS-30 · review notes at the bottom
 
 ## Goal
 Dan's feedback on the graph: done issues fill the left column and the flow feels inverted. He wants "show the logjams" by default: the work that is blocking sits on the RIGHT, and everything waiting behind it piles up to its LEFT (backpressure). The opposite direction ("this unlocks these", blocked issues to the right) stays available as a setting. Done and cancelled issues are not drawn.
@@ -67,4 +67,4 @@ Not in this task: crossing reduction, zoom, changes to the model.
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05 (orchestrator): accepted, first run. Dan then asked for arrows to always point right (toward the bottleneck in logjam mode): task 022.
