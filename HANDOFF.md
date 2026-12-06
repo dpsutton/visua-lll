@@ -1,4 +1,18 @@
-# Handoff (state of the build; the orchestrator keeps this current)
+# Handoff
+
+Updated: 2026-12-05 night. **No coordinator any more (D18).** Start three things, each in its own terminal, from this directory:
+
+1. The board server (if it is not already running): `lll new "visua-lll" --key VIS --no-open`
+2. The builder: `opencode2`, then paste the block from `agents/builder.md`.
+3. The planner/reviewer: `claude --model claude-fable-5-2` (or the current Fable model), then paste the block from `agents/planner.md`.
+
+They coordinate only through the VIS board. Labels: `brief-ready` (builder may take it), `in-review` (planner reviews), `handed-back`, `planning`, `needs-plan`. Watch it in visua-lll itself (`dist/VisuaLLL.app`).
+
+State at handover: VIS-18 (resource measurement) is being planned by a planner subagent of the old session; if it finished, its brief is tasks/028-resource-measurement.md and the planner panel should review it and add `brief-ready`. Nothing else is open except backlog.
+
+---
+
+## Day-one history (kept for reference)
 
 Updated: 2026-12-05 evening (orchestrator: Opus).
 
