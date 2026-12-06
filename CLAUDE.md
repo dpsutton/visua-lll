@@ -69,4 +69,6 @@ Record what it decided in DECISIONS.md or the task file, with "(planner)" so the
 
 **Planner specs stop at compiling.** Stubs and acceptance tests must compile; the planner does not write a full implementation to prove its expected values (that duplicates the worker's job). A short sketch to settle a definition is fine (a few lines of Python or a REPL session to see how a cascade or a cycle rule behaves on an example), as long as it is about learning the domain, not building the thing. Keep test cases small enough to check by hand, and rely on the worker's rule: an expectation that contradicts the brief is reported to `@director`, not worked around.
 
+**Planning is visible on the board.** The planner has its own identity (`agent-planner.env`, bot-planner). Its prompt tells it to claim the issue with `LLL_AGENT=planner`, add the `planning` label and comment when it starts; and, when the brief is written, to comment where the brief is, remove `planning` and release the claim. The orchestrator then reviews the brief and adds `agent-ready`.
+
 **Never spend planner tokens on:** status, polling, launching, accepting, summarising for Dan, or re-reading files it has already answered about.
