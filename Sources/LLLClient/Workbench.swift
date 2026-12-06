@@ -340,6 +340,55 @@ public final class Workbench {
         }
     }
 
+    // MARK: - Rules (task 026)
+
+    /// The last state each board was evaluated against. First evaluation per board only
+    /// records it (no flood of events at launch).
+    @ObservationIgnored private var lastStates: [String: BoardState] = [:]
+
+    /// Compare each entry's last seen state with its current one and return the actions.
+    /// Entries that vanished are forgotten so a returned board starts fresh.
+    public func evaluateRules(now: Date) -> [RuleAction] {
+        let ids = Set(entries.map(\.id))
+        lastStates = lastStates.filter { ids.contains($0.key) }
+        var actions: [RuleAction] = []
+        for entry in entries {
+            let current = entry.session.state
+            if let before = lastStates[entry.id] {
+                let events = derivedEvents(before: before, after: current, now: now,
+                                            stuckAfterHours: config.rules.stuckAfterHours)
+                actions.append(contentsOf: ruleActions(for: events, board: entry.name, settings: config.rules))
+            }
+            lastStates[entry.id] = current
+        }
+        return actions
+    }
+
+    /// Saves the rules like other config (defaults on an old config; an unchanged set is a no-op).
+    public func setRules(_ rules: RuleSettings) {
+        guard rules != config.rules else { return }
+        var next = config
+        next.rules = rules
+        try? store.save(next)
+        config = next
+    }
+
+    /// Yields once a minute while the stuck rule is on (any switch). Task.sleep; no Timer.
+    public func ruleTicks() -> AsyncStream<Void> {
+        AsyncStream { continuation in
+            let task = Task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 60_000_000_000)
+                    let stuck = config.rules.rules[.stuck]
+                    if let stuck, stuck.notify || stuck.sound || stuck.bounce {
+                        continuation.yield()
+                    }
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     /// Stops every session (app quit).
     public func stopAll() {
         for entry in entries {
