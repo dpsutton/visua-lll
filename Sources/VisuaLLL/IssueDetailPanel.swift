@@ -188,13 +188,26 @@ struct IssueDetailPanel: View {
             if let claim = issue.claim {
                 metaRow("claim", claim.agent.isEmpty ? claim.holder : "\(claim.holder) (\(claim.agent))")
             }
-            if !detail.blockedKeys.isEmpty {
-                metaRow("blocked by", detail.blockedKeys.joined(separator: ", "))
+            if let blockedBy = blockedByValue(detail) {
+                metaRow("blocked by", blockedBy)
+            }
+            if !detail.finishedBlockerKeys.isEmpty {
+                metaRow("was blocked by", detail.finishedBlockerKeys.joined(separator: ", "), muted: true)
             }
         }
     }
 
-    private func metaRow(_ label: String, _ value: String) -> some View {
+    /// The "blocked by" line: only still-open blockers (plus a quiet count of
+    /// missing blocker refs, which still block). `nil` when there is nothing to show.
+    private func blockedByValue(_ detail: IssueDetail) -> String? {
+        var parts = detail.openBlockerKeys
+        if detail.missingBlockerCount > 0 {
+            parts.append("\(detail.missingBlockerCount) not visible")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+
+    private func metaRow(_ label: String, _ value: String, muted: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(label.uppercased())
                 .font(.system(size: 9, weight: .semibold))
@@ -203,7 +216,7 @@ struct IssueDetailPanel: View {
                 .frame(width: 84, alignment: .leading)
             Text(value)
                 .font(.caption)
-                .foregroundStyle(Palette.text)
+                .foregroundStyle(muted ? Palette.muted : Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

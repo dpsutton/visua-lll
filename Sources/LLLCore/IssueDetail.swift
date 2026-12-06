@@ -29,11 +29,22 @@ public struct IssueDetail: Equatable, Sendable, Decodable {
         self.blockedByRefs = c.list(.blockedByRefs)
     }
 
-    /// Keys of the issues this issue is blocked by (e.g. ["VIS-14"]).
-    /// Convenience for views that render one issue; the graph view reads
-    /// GraphModel instead.
-    public var blockedKeys: [String] {
-        blockedByRefs.map(\.key)
+    /// Keys of blockers that are still open (`IssueState.isOpen`), in ref order.
+    /// A finished blocker is not listed here; it is `finishedBlockerKeys`.
+    public var openBlockerKeys: [String] {
+        blockedByRefs.filter { $0.state.isOpen }.map(\.key)
+    }
+
+    /// Keys of blockers that are done or cancelled, in ref order.
+    public var finishedBlockerKeys: [String] {
+        blockedByRefs.filter { !$0.state.isOpen }.map(\.key)
+    }
+
+    /// Ids in `issue.blockedBy` with no matching ref: not visible on this board,
+    /// but still blocking (as `isBlocked` treats a missing blocker).
+    public var missingBlockerCount: Int {
+        let refIDs = Set(blockedByRefs.map(\.id))
+        return issue.blockedBy.filter { !refIDs.contains($0) }.count
     }
 
     private enum CodingKeys: String, CodingKey {

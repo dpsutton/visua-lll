@@ -417,3 +417,13 @@ Gate: scripts/gate.sh 022 -> GATE-022-PASSED (build clean, 43/43 tests, protecte
 Done: graph cards show "claimed: NAME" capsule + amber hand.raised.fill (same styles as board cards) in the first/last line — the shared open-card rendering in GraphCanvas.swift, marks defined in GraphView.swift; graph legend now reads "→ waits on" (logjam) / "→ unlocks" (unlocks); arrows always point right — logjam draws blocked (left) → blocker (right), unlocks unchanged (blocker left → blocked right); drawing changes only, model edge direction untouched (same-layer U kept, tip always points right); sidebar counts line gets layoutPriority(1), fixedSize badges, wraps to 2 lines (was lineLimit(1) truncate).
 
 Unverified beyond the acceptance block: visual look of the same-layer U-shape edges (live board has none), the ⌘G morph while held (shares GraphCanvas; unverified), sidebar wrapped-counts layout under live interaction; needs-director hand untested on this board (no needs-director-labeled open issue right now). Snapshot review: .runs/022-graph.png (logjam) and the unlocks-mode capture verified by hand — capsules, arrows, legend all render as expected; 30KB+ PNG gate passed twice.
+
+## Task 023 — plan
+
+Goal: the issue detail panel's "blocked by" row lists only blockers whose state is open (`IssueState.isOpen`), plus any `issue.blockedBy` id with no ref (not visible; it still blocks, as `isBlocked` treats it) — shown as "N not visible". Finished blockers shown separately, quietly ("was blocked by" row with their keys) or omitted if it clutters.
+
+Unsure of: (a) pure helper in LLLCore (`openBlockerKeys`-style) + test vs keeping logic in the view — decide at the view; (b) the muted "was blocked by" row vs omitting finished blockers.
+
+Verify first (real data): `lll issue view VIS-18 --team VIS --json | jq .blocked_by_refs` (VIS-17 is done). Then the Acceptance snapshot, commit, `scripts/gate.sh 023`.
+
+Verified (ran `lll issue view VIS-18 --team VIS --json`, do not source for the app): `.blocked_by` = ["uv5y8mkvl1lou3i"] (VIS-17), `.blocked_by_refs` = [VIS-17, state "done"]. So the fix: open keys = [], finished = ["VIS-17"], missing = 0 — snapshot should show no "blocked by" row.
