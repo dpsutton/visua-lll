@@ -31,6 +31,14 @@ struct IssueCard: View {
         isBlocked(issue, in: state)
     }
 
+    private var waitingOnDirector: Bool {
+        issue.labelNames.contains { $0.caseInsensitiveCompare(needsDirectorLabel) == .orderedSame }
+    }
+
+    private var visibleLabels: [String] {
+        issue.labelNames.filter { $0.caseInsensitiveCompare(needsDirectorLabel) != .orderedSame }
+    }
+
     var body: some View {
         Button(action: { onSelect(issue.key) }) {
             card
@@ -77,6 +85,12 @@ struct IssueCard: View {
                     .foregroundStyle(.orange)
                     .help("Blocked")
             }
+            if waitingOnDirector {
+                Image(systemName: "hand.raised.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.orange)
+                    .help("Waiting on director")
+            }
             Spacer()
         }
     }
@@ -110,9 +124,9 @@ struct IssueCard: View {
                 }
                 Spacer()
             }
-            if !issue.labelNames.isEmpty {
+            if !visibleLabels.isEmpty {
                 HStack(spacing: 4) {
-                    ForEach(issue.labelNames, id: \.self) { label in
+                    ForEach(visibleLabels, id: \.self) { label in
                         Text(label)
                             .font(.caption2)
                             .foregroundStyle(Palette.muted)

@@ -243,8 +243,20 @@ struct SidebarRow: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    private var waitingOnDirectorCount: Int { waitingOnDirector(state).count }
+
     private var trailing: some View {
-        Group {
+        HStack(spacing: 6) {
+            if waitingOnDirectorCount > 0 {
+                HStack(spacing: 3) {
+                    Image(systemName: "hand.raised.fill")
+                        .font(.system(size: 11))
+                    Text("\(waitingOnDirectorCount)")
+                        .font(.caption2.weight(.semibold))
+                }
+                .foregroundStyle(.orange)
+                .help("\(waitingOnDirectorCount) waiting on director")
+            }
             if summary.waitingForMe > 0 {
                 Text("\(summary.waitingForMe)")
                     .font(.caption.weight(.bold))

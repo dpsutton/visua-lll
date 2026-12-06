@@ -9,10 +9,14 @@ struct AttentionView: View {
 
     private var state: BoardState { entry.session.state }
     private var attentionData: Attention { LLLCore.attention(state) }
+    private var waitingDirectorIssues: [Issue] { waitingOnDirector(state) }
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(alignment: .leading, spacing: 22) {
+                if !waitingDirectorIssues.isEmpty {
+                    waitingDirectorSection
+                }
                 waitingSection
                 mineSection
                 botsSection
@@ -23,6 +27,16 @@ struct AttentionView: View {
     }
 
     // MARK: - sections
+
+    private var waitingDirectorSection: some View {
+        section("WAITING ON DIRECTOR", waitingDirectorIssues.count, empty: "") {
+            LazyVStack(spacing: 8) {
+                ForEach(waitingDirectorIssues, id: \.id) { issue in
+                    IssueCard(issue: issue, state: state, onSelect: onSelect)
+                }
+            }
+        }
+    }
 
     private var waitingSection: some View {
         section("WAITING FOR ME", attentionData.waiting.count, empty: "Nothing waiting") {
