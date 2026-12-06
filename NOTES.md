@@ -471,3 +471,16 @@ Done: Sources/LLLCore/Graph.swift now applies 4 barycenter sweeps (layer 1 -> ma
 Understood from the director's answer within the wait (comment eft8nfolw1gs81p, 2026-12-05 20:41): the new orders are expected; the orchestrator updated AcceptanceGraphTests.swift (both pinned order lists, T-9 order 3->2, cascade keys, kinds) and re-tagged task-024-base to 692e986. I did not edit protected files.
 
 Unverified beyond the acceptance block: the visual effect of the crossing reduction on live boards (edge order/arrows are view-agnostic; geometry unchanged); a live-board crossing count (test rows use synthetic boards; the real FIX board was not re-measured); and row 6's acceptance-test edit was orchestrator-owned — checked only via the diff shown in 692e986.
+
+## Task 025
+
+Plan: (1) this plan; (2) Tests/LLLCoreTests/DerivedEventsTests.swift with 11 @Tests (rows 1-11), one per example row; commit; (3) Sources/LLLCore/DerivedEvents.swift; swift test; commit; (4) scripts/gate.sh 025; comment VIS-22.
+Signatures exactly as in the task file; rule order: waiting-for-me, waiting-on-director, botClaimEnded, stuck, connectionChanged; within a rule by issue number.
+Unsure: exact "older than" comparison (strictly >); "hours" = Int(floor(elapsed/3600)); ordering keys: waiting/stuck by after-issue number, botClaimEnded by before-issue number.
+
+## Task 025 — session result (verified)
+
+- Tests: Tests/LLLCoreTests/DerivedEventsTests.swift — 11 @Tests, one per example row; ALL PASS (swift test, 0.013s for DerivedEventsTests).
+- Implementation: Sources/LLLCore/DerivedEvents.swift — exact signatures; rules: 1 waiting-for-me, 1 waiting-on-director, 2 botClaimEnded (by before-issue number, deleted-in-after counts using before's key/title), 4 stuck (strictly > threshold, judged at the same now, hours = Int(elapsed/3600), nil lastActivity never stuck), 3 connection last.
+- Gate: scripts/gate.sh 025 → GATE-025-PASSED (swift build + swift test + protected-file diff + pure-LLLCore grep).
+Unverified: none — pure function, verified by tests, no UI.
