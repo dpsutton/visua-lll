@@ -1,6 +1,6 @@
 # 022: graph cards show work state; small polish fixes
 
-Status: todo · lll issue VIS-31 · review notes at the bottom
+Status: accepted · lll issue VIS-31 · review notes at the bottom
 
 ## Goal
 In the graph, a jam behind work nobody is doing should look different from a jam behind work in progress. Plus two small known defects.
@@ -60,4 +60,4 @@ Small task. Not in this task: crossing reduction, new colours.
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05 (orchestrator): accepted, first run. Snapshot: logjam default, both blocked issues' arrows converge on VIS-22 (mint outline, frees 2), claim capsule on a graph card, legend '→ waits on'.
