@@ -1,6 +1,6 @@
 # 015: app icon candidates and the VisuaLLL.app bundle
 
-Status: todo · lll issues VIS-20 (icon) and VIS-17 (bundle) · review notes at the bottom
+Status: accepted · lll issues VIS-20 (icon) and VIS-17 (bundle) · review notes at the bottom
 
 ## Goal
 `scripts/bundle.sh` produces `dist/VisuaLLL.app`: a real macOS app with a name and an icon, so it shows as "visua-lll" in the Dock and Cmd-Tab and can live in /Applications. Three icon candidates are rendered for Dan to choose from; the bundle uses candidate A until he picks.
@@ -73,4 +73,4 @@ Not in this task: notarization, a DMG, auto-launch at login, Sparkle updates.
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05 (orchestrator): accepted, first run, via the queue. Gate rerun passed. Candidates: A mint board columns on a dark tile, B checklist, C three rounded mint strokes (lll). Bundle uses A until Dan picks.

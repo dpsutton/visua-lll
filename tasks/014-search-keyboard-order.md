@@ -1,6 +1,6 @@
 # 014: search, keyboard navigation, board order
 
-Status: todo · lll issue VIS-14 · review notes at the bottom
+Status: accepted · lll issue VIS-14 · review notes at the bottom
 
 ## Goal
 ⌘K opens a search over the selected board; ⌘↑/⌘↓ move between boards; boards can be moved up and down in the sidebar and the order is remembered.
@@ -79,4 +79,4 @@ Not in this task: arrow-key navigation inside board columns, drag and drop, sear
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05 (orchestrator): accepted at d6a5e50, first run, via the queue. Search snapshot: panel over the board with issue and comment hits for "decision". Note: rerunning gate 014 after 015 fails by design (015 adds scripts/), so review each queued task against its own status file.
