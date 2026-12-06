@@ -271,8 +271,7 @@ struct GraphCanvas: View {
         if from.layer == to.layer {
             // Same-layer edge: a U beside both nodes, ending at the target's side
             // edge. In the logjam direction the U bulges to the left of both nodes.
-            // Both directions always point right — the U bulges toward the target's left edge
-            // in logjam and toward the target's right edge in unlocks, tip filled at the target.
+            // The tip always points right.
             let fromPoint = logjam ? geometry.anchorLeft(for: from) : geometry.anchorRight(for: from)
             let toPoint = logjam ? geometry.anchorLeft(for: to) : geometry.anchorRight(for: to)
             path.move(to: fromPoint)
