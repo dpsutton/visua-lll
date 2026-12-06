@@ -206,7 +206,8 @@ struct GraphCanvas: View {
     // MARK: - headline
 
     private func headlineRow(_ model: GraphModel) -> some View {
-        HStack(spacing: 12) {
+        let logjam = GraphDirection.isLogjam(direction)
+        return HStack(spacing: 12) {
             Circle()
                 .fill(Palette.accent)
                 .frame(width: 7, height: 7)
@@ -222,7 +223,8 @@ struct GraphCanvas: View {
                     .foregroundStyle(Palette.text)
             }
             Spacer()
-            Text("— blocks   ┄ parent   ● ready")
+            Text(logjam ? "→ waits on   ┄ parent   ● ready"
+                        : "→ unlocks   ┄ parent   ● ready")
                 .font(.caption)
                 .foregroundStyle(Palette.muted)
         }
@@ -250,10 +252,6 @@ struct GraphCanvas: View {
                           from: GraphNode, to: GraphNode, geometry: GraphGeometry, direction: String) {
         let logjam = GraphDirection.isLogjam(direction)
 
-        // The blocker leaves its LEFT edge (logjam) or its right edge (unlocks);
-        // the blocked issue is entered from the opposite side.
-        let fromPoint = logjam ? geometry.anchorLeft(for: from) : geometry.anchorRight(for: from)
-
         let isParent = edge.kind == .parent
         let color: Color
         let lineWidth: CGFloat
@@ -273,23 +271,34 @@ struct GraphCanvas: View {
         if from.layer == to.layer {
             // Same-layer edge: a U beside both nodes, ending at the target's side
             // edge. In the logjam direction the U bulges to the left of both nodes.
+            // Both directions always point right — the U bulges toward the target's left edge
+            // in logjam and toward the target's right edge in unlocks, tip filled at the target.
+            let fromPoint = logjam ? geometry.anchorLeft(for: from) : geometry.anchorRight(for: from)
             let toPoint = logjam ? geometry.anchorLeft(for: to) : geometry.anchorRight(for: to)
             path.move(to: fromPoint)
             path.addCurve(to: toPoint,
                           control1: CGPoint(x: logjam ? fromPoint.x - 40 : fromPoint.x + 40, y: fromPoint.y),
                           control2: CGPoint(x: logjam ? toPoint.x - 40 : toPoint.x + 40, y: toPoint.y))
             tip = toPoint
-            pointingLeft = !logjam
+            pointingLeft = false
         } else {
-            // Different layers: leave the blocker's edge, enter the blocked issue's edge.
-            let toPoint = logjam ? geometry.anchorRight(for: to) : geometry.anchorLeft(for: to)
+            // Different layers: the edge is drawn from the visually-left node (the one
+            // waiting) to the visually-right node (the one blocking), so the arrowhead always
+            // sits at the right-hand end of the edge — logjam draws blocked (left) → blocker
+            // (right), unlocks keeps blocker (left) → blocked (right). The model's edge
+            // direction (from = blocker, to = blocked) is untouched.
+            let (leftNode, rightNode) = logjam
+                ? (from.layer > to.layer ? (from, to) : (to, from))
+                : (from.layer < to.layer ? (from, to) : (to, from))
+            let fromPoint = geometry.anchorRight(for: leftNode)
+            let toPoint = geometry.anchorLeft(for: rightNode)
             let dx = toPoint.x - fromPoint.x
             path.move(to: fromPoint)
             path.addCurve(to: toPoint,
                           control1: CGPoint(x: fromPoint.x + dx / 2, y: fromPoint.y),
                           control2: CGPoint(x: toPoint.x - dx / 2, y: toPoint.y))
             tip = toPoint
-            pointingLeft = logjam
+            pointingLeft = false
         }
         context.stroke(path, with: .color(color),
                        style: StrokeStyle(lineWidth: lineWidth, dash: dash))
@@ -329,7 +338,8 @@ struct GraphCanvas: View {
     }
 
     private func openNode(_ drawing: GraphDrawing, _ geometry: GraphGeometry, _ node: GraphNode) -> some View {
-        let title = state.issues[node.id]?.title ?? ""
+        let issue = state.issues[node.id]
+        let title = issue?.title ?? ""
         let isBottleneck = model.bottleneck?.id == node.id
         let leverage = 0.03 * Double(min(node.transitiveUnblocks, 5))
         let weight = drawing.weight(of: node)
@@ -350,8 +360,8 @@ struct GraphCanvas: View {
         }
 
         return Button(action: { onSelect(node.key) }) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 5) {
                     if node.ready {
                         Circle()
                             .fill(Palette.accent)
@@ -361,6 +371,9 @@ struct GraphCanvas: View {
                             .font(.system(size: 9))
                             .foregroundStyle(.orange)
                             .help("Blocked")
+                    }
+                    if let issue, graphNeedsDirector(issue) {
+                        GraphDirectorHand()
                     }
                     Text(node.key)
                         .font(.system(size: 11, design: .monospaced))
@@ -376,11 +389,16 @@ struct GraphCanvas: View {
                             .help(freesSentence(key: node.key, count: node.transitiveUnblocks))
                     }
                 }
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(Palette.text)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(title)
+                        .font(.caption)
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    if let issue, let claim = issue.claim {
+                        GraphClaimCapsule(claim: claim)
+                    }
+                }
             }
             .padding(10)
             .frame(width: GraphGeometry.slotWidth, height: GraphGeometry.slotHeight)

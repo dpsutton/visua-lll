@@ -401,3 +401,11 @@ Done: GraphCanvas.swift rewritten — GraphDrawing (drops kind==.closed ghosts +
 View layer: GraphDirection enum; GraphView header with segmented Picker (Logjam ◀ / Unlocks ▶) bound to @AppStorage("graphDirection") + a capability text; VisuaLLLApp View menu gets a "Graph Direction" toggle; Snapshot gains --snapshot-graph-direction logjam|unlocks parsed into a session @State override — never written to UserDefaults; BoardView gets the same override (both Graph mode and the ⌘G morph honor it).
 
 Unverified beyond the acceptance block and gate: visual look — same-layer U-shape in logjam mode (live board has no same-layer edges), the morph while held (I saw a snapshot: it mirrors correctly), the picker interaction + View menu toggle (headless; needs Dan), exact weighting curve feel (subtle; needs Dan).
+
+## Task 022 — plan
+
+Graph cards: "claimed: NAME" capsule (IssueCard style) when issue.claim != nil; amber hand.raised.fill when the issue carries the needs-director label; open/unclaimed/not-ready cards stay plain. Arrows always point right in the direction work flows: logjam draws blocked (left) → blocker (right), unlocks unchanged (blocker left → blocked right); only drawing changes, model untouched; legend → logjam "→ waits on", unlocks "→ unlocks". Sidebar: counts line .layoutPriority(1), badges fixed size, counts line wraps to 2 lines (not truncate). Views only.
+
+Unsure of: exact graph-card placement of the capsule (latitude allows first or last line) and how the acceptance grep (claim/needsDirectorLabel in GraphView.swift) is meant to be met (GraphView.swift is a wrapper; GraphCanvas is the shared card rendering). Plan: put the claim capsule + needs-director hand components in GraphView.swift (the graph's presentation file) and use them from GraphCanvas.swift, so both Graph mode and the ⌘G morph get them.
+
+Claim/start VIS-31. Gate: scripts/gate.sh 022.

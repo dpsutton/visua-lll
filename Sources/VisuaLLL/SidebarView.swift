@@ -204,7 +204,9 @@ struct SidebarRow: View {
             Text("\(summary.inProgress) in progress · \(summary.inReview) in review")
                 .font(.caption2)
                 .foregroundStyle(Palette.muted)
-                .lineLimit(1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
             if !summary.activeBots.isEmpty {
                 HStack(spacing: 4) {
                     Image(systemName: "cpu")
@@ -247,6 +249,7 @@ struct SidebarRow: View {
 
     private var trailing: some View {
         HStack(spacing: 6) {
+            // Fixed badges: the counts line keeps its space (see middle).
             if waitingOnDirectorCount > 0 {
                 HStack(spacing: 3) {
                     Image(systemName: "hand.raised.fill")
@@ -271,6 +274,7 @@ struct SidebarRow: View {
                     .help(dotHelp)
             }
         }
+        .fixedSize()
     }
 
     private var statusColor: Color {

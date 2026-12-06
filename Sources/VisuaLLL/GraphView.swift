@@ -52,3 +52,38 @@ struct GraphView: View {
         .padding(.top, 12)
     }
 }
+
+// MARK: - graph card state marks
+
+/// True when the issue carries the needs-director label (case-insensitive), the same rule as board cards.
+func graphNeedsDirector(_ issue: Issue) -> Bool {
+    issue.labelNames.contains { $0.caseInsensitiveCompare(needsDirectorLabel) == .orderedSame }
+}
+
+/// The amber hand marking an issue that waits on the director — the same style as board cards.
+struct GraphDirectorHand: View {
+    var body: some View {
+        Image(systemName: "hand.raised.fill")
+            .font(.system(size: 10))
+            .foregroundStyle(.orange)
+            .help("Waiting on director")
+    }
+}
+
+/// The "claimed: NAME" capsule — the same style as board cards.
+struct GraphClaimCapsule: View {
+    let claim: Claim
+
+    var body: some View {
+        Text("claimed: \(claim.holder)")
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(Palette.accent)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(Palette.accent.opacity(0.16), in: Capsule())
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .fixedSize(horizontal: true, vertical: false)
+            .help("Claimed by \(claim.holder)")
+    }
+}
