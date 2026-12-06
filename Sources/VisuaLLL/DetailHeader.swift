@@ -24,6 +24,7 @@ struct DetailHeader: View {
                 Text("Board").tag(Mode.board)
                 Text("Attention").tag(Mode.attention)
                 Text("Activity").tag(Mode.activity)
+                Text("Graph").tag(Mode.graph)
             }
             .pickerStyle(.segmented)
         }

@@ -52,6 +52,8 @@ struct VisuaLLLApp: App {
                     .keyboardShortcut(KeyEquivalent(Character("2")), modifiers: [.option, .command])
                 Button("Activity") { mode = .activity }
                     .keyboardShortcut(KeyEquivalent(Character("3")), modifiers: [.option, .command])
+                Button("Graph") { mode = .graph }
+                    .keyboardShortcut(KeyEquivalent(Character("4")), modifiers: [.option, .command])
             }
         }
     }
@@ -256,6 +258,8 @@ struct RootView: View {
             AttentionView(entry: entry, onSelect: selectIssue)
         case .activity:
             ActivityView(entry: entry, onSelect: selectIssue)
+        case .graph:
+            GraphView(entry: entry, onSelect: selectIssue)
         }
     }
 
