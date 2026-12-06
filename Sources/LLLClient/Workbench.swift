@@ -277,9 +277,10 @@ public final class Workbench {
         self.entries = kept
     }
 
-    /// Display order: most `waitingForMe` first, then most recent `lastActivity` (nil last), then name.
+    /// Display order: the automatic order (most `waitingForMe` first, then most recent `lastActivity`
+    /// (nil last), then name) passed through `orderBoards` so a stored manual order wins.
     public var sorted: [Entry] {
-        entries.filter { !config.hiddenBoards.contains($0.id) }.sorted { a, b in
+        let automatic = entries.filter { !config.hiddenBoards.contains($0.id) }.sorted { a, b in
             let sa = sidebarSummary(a.session.state)
             let sb = sidebarSummary(b.session.state)
             if sa.waitingForMe != sb.waitingForMe { return sa.waitingForMe > sb.waitingForMe }
@@ -295,6 +296,31 @@ public final class Workbench {
             }
             return a.name < b.name
         }
+        let order = orderBoards(automatic: automatic.map(\.id), manual: config.boardOrder)
+        let byID = Dictionary(uniqueKeysWithValues: automatic.map { ($0.id, $0) })
+        return order.compactMap { byID[$0] }
+    }
+
+    /// Moves `boardID` `step` places (-1 up, +1 down) in the visible order, storing the result as the
+    /// manual order and saving it the same way task 013 saves config. No-op when the board is hidden or
+    /// the move would leave the order unchanged.
+    public func move(boardID: String, by step: Int) {
+        let current = sorted.map(\.id)
+        let next = moving(boardID, by: step, in: current)
+        guard next != current else { return }
+        var nextConfig = config
+        nextConfig.boardOrder = next
+        try? store.save(nextConfig)
+        config = nextConfig
+    }
+
+    /// Clears the manual order and saves (display falls back to the automatic order).
+    public func resetOrder() {
+        guard !config.boardOrder.isEmpty else { return }
+        var nextConfig = config
+        nextConfig.boardOrder = []
+        try? store.save(nextConfig)
+        config = nextConfig
     }
 
     /// Sum of `waitingForMe` over all entries (the Dock badge).
