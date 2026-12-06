@@ -19,7 +19,7 @@ If you are one of those agents, your prompt says what to do. If you are a plain 
 ## Conventions
 
 - **Briefs:** `tasks/NNN-name.md` (structure in `tasks/TEMPLATE.md`; the newest briefs show the style: rules plus an example table the builder turns into tests). An issue's description names its brief as `Brief: tasks/NNN-name.md`. Briefs before 025 mention a "director": that was the day-one loop; read it as "the planner".
-- **Gates:** each brief ends with a mechanical Acceptance block; `scripts/gate.sh NNN` runs it and must print `GATE-NNN-PASSED`. Gates diff protected paths against the git tag `task-NNN-base`, set when the task is first taken. Use `if …; then exit 1; fi`, never a bare `! grep`.
+- **Gates:** each brief ends with a mechanical Acceptance block; `scripts/gate.sh NNN` runs it and must print `GATE-NNN-PASSED`. Older gates diff protected paths against a local git tag `task-NNN-base`; new briefs should not: rely on the tests themselves and on review of the diff, and if a base is needed, the builder records `Base: <sha>` as a comment on the issue when it starts (the issue's log is where that fact belongs). Use `if …; then exit 1; fi`, never a bare `! grep`.
 - **Worker rules:** `WORKER-RULES.md` and `tasks/PROTOCOL.md`.
 - **Board labels:** `brief-ready`, `handed-back`, `planning`, `needs-plan`, `needs-director` (an agent is waiting on an answer), `later`.
 - **Identities:** `agent-inkling.env` (builder), `agent-planner.env` (planner); both gitignored. Plain `lll` with no env file is Dan.
