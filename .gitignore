@@ -4,3 +4,5 @@
 agent-*.env
 .runs/
 dist/
+tasks/*.status
+.queue/
