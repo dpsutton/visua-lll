@@ -512,3 +512,11 @@ Plan: 1) NOTES.md plan (this section). 2) Sources/LLLCore/Hooks.swift (envelope 
 Unsure of: exact FIFO/drain design (keeping @MainActor, withTaskGroup per batch, 1000-job cap dropping oldest); the URL of each hook's parent dir = its working directory (HookProcess.run signature has no working-directory arg; hooks live in the hooks directory so parent == directory); whether the reply parser should accept non-boolean `notify` values as false (yes, leniently).
 
 Verified so far: JSONEncoder with .sortedKeys emits recursive sorted keys, encodes Double 3.0 as `3` (so v:1 and seq/hours encode as integers), ISO8601DateFormatter with .withInternetDateTime+.withFractionalSeconds prints 2026-01-02T12:00:00.000Z (verified with a scratch swiftc program).
+
+## Task 028
+
+Plan: (1) docker rig via scripts/remote-rig.sh into /tmp/visua-028-rig; 9 more teams (T01..T09); seed ~15 issues/team + a few comments; viewer login; 10 teams listed. (2) scripts/bundle.sh; launch binary with LLL_CONFIG_HOME + VISUA_LLL_CONFIG_HOME; confirm 10 watch children. (3) Warm-up 2 min; idle 5 min sampled (10 s); activity 5 min sampled with activity.sh alongside (~30 s/write). (4) Shutdown + rig down + cleanup checks. (5) Write docs/RESOURCES.md + README section; commit both by path; gate 028.
+
+Unsure of: exact resource numbers (will paste what the sampler prints); whether sampler awk one-liner works as written (brief says verified); caffeinate availability.
+
+Environment claims (verified before use): lll 1.9.0 (`lll --version`); macOS 27.2.1; arm64; docker running; image lll-remote-test:1.9.0 present; git tag task-028-base created at 85223ee (base commit).
