@@ -67,4 +67,6 @@ Director tokens dominated the cost of day one (about 50 cents of worker against 
 4. "Do not run the worker, do not edit files, do not check task status." (Unless you are asking it to write a specific file.)
 Record what it decided in DECISIONS.md or the task file, with "(planner)" so the source is clear. One consult per question; if you need a second on the same point, tell Dan.
 
+**Planner specs stop at compiling.** Stubs and acceptance tests must compile; the planner does not write a full implementation to prove its expected values (that duplicates the worker's job). A short sketch to settle a definition is fine (a few lines of Python or a REPL session to see how a cascade or a cycle rule behaves on an example), as long as it is about learning the domain, not building the thing. Keep test cases small enough to check by hand, and rely on the worker's rule: an expectation that contradicts the brief is reported to `@director`, not worked around.
+
 **Never spend planner tokens on:** status, polling, launching, accepting, summarising for Dan, or re-reading files it has already answered about.

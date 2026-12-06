@@ -1,6 +1,6 @@
 # 018: graph and bottleneck view
 
-Status: todo · lll issue VIS-26 · review notes at the bottom
+Status: accepted · lll issue VIS-26 · review notes at the bottom
 
 ## Goal
 A fourth window mode, "Graph": a board's open work (backlog, todo, in-progress, in-review) drawn as a layered DAG of blocked_by edges with parent edges in a lighter style, the ready frontier marked, and every node showing how many issues finishing it would free. A headline names the bottleneck ("Finishing VIS-22 frees 2 issues"). Clicking a node opens the issue detail panel.
@@ -106,4 +106,4 @@ A SwiftUI "unable to type-check this expression in reasonable time" error: split
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05 (orchestrator): accepted at f7ee9b8. First pass blocked only on a gate defect (it counted watch children of Dan's running app); orchestrator fixed the check; rerun passed. Snapshot: headline 'Finishing VIS-22 frees 2 issues', 3 ready, done issues as faded ghosts, locks on blocked nodes. Polish later: edge crossings.
