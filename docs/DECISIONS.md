@@ -116,3 +116,11 @@ Until now the board mirrored state kept by the orchestrator (roadmap, task files
 - Dependencies are recorded as blocked-by edges when issues are created; the orchestrator no longer sequences tasks itself, it only marks them ready.
 - Why: lll's promise is agent coordination through the board. With the board as the queue, anyone can restart the loop from the board alone, and a second worker (VIS-27) is a second `worker.sh`.
 - Replaces: `scripts/run-task.sh` and `scripts/run-queue.sh` (kept for reference), `tasks/NNN.status` files, `.queue/` staging.
+
+## D17. Hooks: envelope, delivery and safety (planner, 2026-12-05)
+
+- Each hook in `~/.config/visua-lll/hooks/` (executable files only; none means off) receives one JSON line per event on stdin: `{"v":1,"board","team","name","kind":"watch"|"derived","event"}`. Watch events keep lll's snake_case fields; derived events carry `type` plus their fields.
+- Hooks receive every derived event regardless of the rule switches: the switches govern the app's own actions; hooks decide for themselves.
+- A hook may print reply lines `{"title","body","notify","sound","bounce"}`; they become the same `RuleAction`s the built-in rules use.
+- Safety: 10 s timeout (SIGKILL), 64 KiB output cap, at most 4 hooks at once, never on the main thread; a failing hook is shown in Settings with its last status and never stops the app. The app ignores SIGPIPE so a hook that exits without reading stdin cannot kill it.
+- Spec: tasks/027-hooks.md.
