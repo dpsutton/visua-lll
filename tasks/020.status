@@ -1,0 +1,29 @@
+PASSED
+task: tasks/020-hold-to-graph.md
+worker_exit: 0 (124 = timed out)
+gate_exit: 0
+head: c250b6c
+dirty: 1 files
+worker_log: .runs/020-20261205T192421.log
+--- worker log (tail)
+Commented on VIS-29 as bot-inkling
+Updated VIS-29: state=in-review
+> build · thinkingmachines/Inkling-2-Mini
+Done — gate passed, VIS-29 is in-review. Summary:
+
+**What shipped**
+- `BoardView`: hold ⌘G fades the column headers/cards out while the graph overlay fades/rises in (`.animation(.easeInOut(duration: 0.35), value: held)`, `.transition(.opacity)`); release morphs back. Scroll position, selection and state are untouched — the board layer stays rendered under the overlay.
+- Key handling per the brief: `NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged])` in `.onAppear`, removed in `.onDisappear`; keyDown `g` + `.command` → held (ignoring repeats), keyUp `g` or flagsChanged dropping `.command` → released, event returned unchanged otherwise.
+- `--snapshot-hold-graph` renders the held state headlessly: the flip happens via `Task` ~150 ms after launch so the capture shows the held state (start-held would have left it stuck in a stable no-transition frame).
+- `GraphCanvas.swift` extracted as the shared graph (`GraphView` is now a thin wrapper — identical visuals; standalone graph mode verified).
+
+**Honest limitation — in-review, needs your eye**
+The brief's first priority ("each card visibly travels with same identity") is not achieved. I tried `matchedGeometryEffect` with the docs-standard source/consumer pattern (isSource: true on the board card / isSource: false on the overlay node), offset-first ordering, and delayed snapshot flips — the effect never settled against the live-updating nested-ScrollView board, so the overlay nodes stayed parked at board-card rects. Rather than ship a broken or misleading morph, I kept the reliable fade/rise and flagged it in the issue comment and here. A true travel would need either a re-layored board (no nested ScrollViews — significant change) or an absolute-positioned per-layout card layer; both are out of this task's scope. Recommend you judge whether the fade is acceptable or if you want the ZStack-positions approach as a follow-up.
+
+**Verified**: `swift build`/`swift test` green, gate PASS, md5s of `.runs/020-board.png` vs `.runs/020-held.png` differ, no leftover `lll watch` children, protected files unchanged, commit `c250b6c`. **Not verifiable by me**: animation feel and key behavior need you.
+--- gate output (tail)
+[1 / 10]
+Build complete! (0.31 sec)
+bash: line 19: 90312 Terminated: 15          ( sleep 25; kill $ap 2> /dev/null )
+bash: line 20: 90398 Terminated: 15          ( sleep 25; kill $ap 2> /dev/null )
+GATE-020-PASSED
