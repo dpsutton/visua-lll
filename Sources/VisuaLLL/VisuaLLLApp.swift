@@ -10,10 +10,14 @@ struct VisuaLLLApp: App {
     @State private var selection: String?
     @State private var mode: Mode = .board
     @State private var showingAdd = false
+    @State private var searchTick = 0
+    @State private var boardStepValue = 0
+    @State private var boardStepTick = 0
 
     var body: some Scene {
         WindowGroup("visua-lll") {
-            RootView(workbench: workbench, selection: $selection, mode: $mode, showingAdd: $showingAdd)
+            RootView(workbench: workbench, selection: $selection, mode: $mode, showingAdd: $showingAdd,
+                     searchTick: searchTick, boardStepValue: boardStepValue, boardStepTick: boardStepTick)
         }
         .defaultSize(width: 1280, height: 800)
         .windowStyle(.hiddenTitleBar)
@@ -27,10 +31,19 @@ struct VisuaLLLApp: App {
                 }
                 .keyboardShortcut("r", modifiers: .command)
                 Divider()
+                Button("Previous Board") { boardStepValue = -1; boardStepTick += 1 }
+                    .keyboardShortcut(.upArrow, modifiers: .command)
+                Button("Next Board") { boardStepValue = 1; boardStepTick += 1 }
+                    .keyboardShortcut(.downArrow, modifiers: .command)
+                Divider()
                 ForEach(Array(workbench.sorted.prefix(9).enumerated()), id: \.element.id) { index, entry in
                     Button(entry.name) { selection = entry.id }
                         .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
                 }
+            }
+            CommandMenu("Search") {
+                Button("Search") { searchTick += 1 }
+                    .keyboardShortcut("k", modifiers: .command)
             }
             CommandMenu("View") {
                 Button("Board") { mode = .board }
@@ -60,10 +73,17 @@ struct RootView: View {
     @Binding var selection: String?
     @Binding var mode: Mode
     @Binding var showingAdd: Bool
+    let searchTick: Int
+    let boardStepValue: Int
+    let boardStepTick: Int
 
     @State private var selectedIssueKey: String?
     @State private var detailModel: IssueDetailModel?
     @State private var skipSelectionReset = false
+    @State private var showingSearch = false
+    @State private var searchModel: SearchModel?
+    @State private var searchText = ""
+    @State private var selectedDoc: (slug: String, title: String)?
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -84,6 +104,45 @@ struct RootView: View {
 
     private func closeDetail() {
         selectedIssueKey = nil
+        selectedDoc = nil
+    }
+
+    private func closeSearch() {
+        showingSearch = false
+        searchModel = nil
+        searchText = ""
+    }
+
+    private func openSearch(query: String, entry: Workbench.Entry? = nil) {
+        guard let entry = entry ?? selectedEntry else { return }
+        let model = SearchModel(client: entry.session.client)
+        searchModel = model
+        searchText = query
+        showingSearch = true
+        if !query.isEmpty {
+            model.update(query: query)
+        }
+    }
+
+    private func activateHit(_ hit: SearchHit) {
+        closeSearch()
+        selectedDoc = nil
+        if hit.kind.lowercased() == "doc" {
+            selectedIssueKey = nil
+            selectedDoc = (hit.group, hit.title)
+            return
+        }
+        selectedDoc = nil
+        selectedIssueKey = hit.group
+    }
+
+    private func selectBoardStep(_ step: Int) {
+        let boards = workbench.sorted
+        guard !boards.isEmpty else { return }
+        let index = boards.firstIndex(where: { $0.id == selection }) ?? 0
+        let next = min(max(index + step, 0), boards.count - 1)
+        guard boards[next].id != selection else { return }
+        selection = boards[next].id
     }
 
     // MARK: - body
@@ -104,6 +163,14 @@ struct RootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.canvas)
         .frame(minWidth: 1060, minHeight: 660)
+        .onChange(of: searchTick) { _, _ in openSearch(query: "") }
+        .onChange(of: boardStepTick) { _, _ in selectBoardStep(boardStepValue) }
+        .overlay {
+            if showingSearch, let model = searchModel, let entry = selectedEntry {
+                SearchPanel(entry: entry, model: model, queryText: $searchText,
+                            onClose: closeSearch, onActivate: activateHit)
+            }
+        }
         .task { await onAppear() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -122,7 +189,11 @@ struct RootView: View {
                 return
             }
             showingAdd = false
+            showingSearch = false
+            searchModel = nil
+            searchText = ""
             selectedIssueKey = nil
+            selectedDoc = nil
             detailModel = nil
         }
         .onChange(of: detailIssueLastActivity) { _, _ in
@@ -155,13 +226,20 @@ struct RootView: View {
                 .padding(.top, 28)
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if selectedIssueKey != nil {
+                if selectedIssueKey != nil || selectedDoc != nil {
                     Palette.line
                         .frame(width: 1)
                         .frame(maxHeight: .infinity)
-                    IssueDetailPanel(entry: entry, model: detailModel, onClose: closeDetail)
-                        .frame(width: 420)
-                        .frame(maxHeight: .infinity)
+                    if let doc = selectedDoc {
+                        DocDetailPanel(entry: entry, slug: doc.slug, title: doc.title,
+                                       onClose: closeDetail)
+                            .frame(width: 420)
+                            .frame(maxHeight: .infinity)
+                    } else {
+                        IssueDetailPanel(entry: entry, model: detailModel, onClose: closeDetail)
+                            .frame(width: 420)
+                            .frame(maxHeight: .infinity)
+                    }
                 }
             }
         } else {
@@ -199,6 +277,11 @@ struct RootView: View {
             }
             if snapshot.welcome {
                 showingAdd = true
+            }
+            if let query = snapshot.searchQuery {
+                if let target = workbench.sorted.first(where: { $0.ref.teamKey == "VIS" }) ?? selectedEntry {
+                    openSearch(query: query, entry: target)
+                }
             }
             Snapshot.run(path: snapshot.path, delay: snapshot.delay, workbench: workbench)
             return

@@ -155,6 +155,18 @@ struct SidebarRow: View {
         }
     }
 
+    private var sortedIds: [String] { workbench.sorted.map(\.id) }
+    private var canMoveUp: Bool {
+        let ids = sortedIds
+        guard let index = ids.firstIndex(of: entry.id) else { return false }
+        return index > 0
+    }
+    private var canMoveDown: Bool {
+        let ids = sortedIds
+        guard let index = ids.firstIndex(of: entry.id) else { return false }
+        return index < ids.count - 1
+    }
+
     var body: some View {
         Button(action: onTap) {
             HStack(alignment: .center, spacing: 10) {
@@ -175,6 +187,13 @@ struct SidebarRow: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
+            Button("Move Up") { workbench.move(boardID: entry.id, by: -1) }
+                .disabled(!canMoveUp)
+            Button("Move Down") { workbench.move(boardID: entry.id, by: 1) }
+                .disabled(!canMoveDown)
+            Button("Reset Order") { workbench.resetOrder() }
+                .disabled(workbench.config.boardOrder.isEmpty)
+            Divider()
             Button("Hide Board") { workbench.hide(boardID: entry.id) }
         }
     }
