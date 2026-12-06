@@ -1,6 +1,6 @@
 # 023: "blocked by" must not list finished blockers
 
-Status: todo · lll issue VIS-33 · review notes at the bottom
+Status: accepted · lll issue VIS-33 · review notes at the bottom
 
 ## Goal
 Dan sees issues described as blocked by issues that are already done. Cause: the issue detail panel's "blocked by" line lists every id in `blocked_by` (lll keeps the edge after the blocker closes), via `IssueDetail.blockedKeys`. The card lock and the graph already use `isBlocked` and are right.
@@ -44,4 +44,4 @@ Small task.
 ```
 
 ## Review notes (director)
-- (pending)
+- 2026-12-05 (orchestrator): accepted, first run. VIS-18 detail shows 'was blocked by VIS-17' in muted text; no blocked-by line. Note: Dan's other report (VIS-26 arrow to VIS-27) was a stale app build, not a bug.
