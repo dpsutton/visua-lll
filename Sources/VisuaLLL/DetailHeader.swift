@@ -40,21 +40,25 @@ struct DetailHeader: View {
     }
 }
 
-/// The orange needs-login / offline banner, shown above the mode content.
+/// The plain-language banner for a board's connection, shown above the mode content.
+/// nil from Plain.connection means nothing to say (live or connecting): no banner.
 struct ConnectionBanner: View {
-    let state: BoardState
+    let entry: Workbench.Entry
+
+    private var state: BoardState { entry.session.state }
 
     @ViewBuilder
     var body: some View {
-        switch state.connection {
-        case .needsLogin:
-            banner("Not logged in to this server. Run lll login in a terminal, then switch back here.",
-                   icon: "key.fill")
-        case .offline(let diagnostic):
-            banner("Offline: \(diagnostic?.reason ?? "unavailable"). Retrying.",
-                   icon: "wifi.slash")
-        default:
-            EmptyView()
+        if let text = Plain.connection(state.connection, url: entry.ref.apiURL, remote: entry.serverID != nil) {
+            banner(text, icon: icon(for: state.connection))
+        }
+    }
+
+    private func icon(for connection: Connection) -> String {
+        switch connection {
+        case .needsLogin: return "key.fill"
+        case .offline: return "wifi.slash"
+        default: return "arrow.triangle.2.circlepath"
         }
     }
 
@@ -66,6 +70,7 @@ struct ConnectionBanner: View {
             Text(text)
                 .font(.caption)
                 .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer()
         }
         .padding(12)

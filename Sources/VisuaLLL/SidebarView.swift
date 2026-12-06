@@ -6,6 +6,7 @@ import LLLClient
 struct SidebarView: View {
     let workbench: Workbench
     @Binding var selection: String?
+    @Binding var showingAdd: Bool
 
     private var liveBoards: Int {
         workbench.sorted.filter { $0.session.state.connection == .live }.count
@@ -58,6 +59,15 @@ struct SidebarView: View {
             Text("\(workbench.sorted.count)")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Palette.muted)
+            Button {
+                showingAdd = true
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Palette.muted)
+            }
+            .buttonStyle(.plain)
+            .help("Add Board…")
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 8)
@@ -67,12 +77,18 @@ struct SidebarView: View {
 
     private var rows: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            if workbench.hasRefreshed && workbench.entries.isEmpty {
-                SidebarEmptyState(workbench: workbench)
+            if workbench.hasRefreshed && workbench.sorted.isEmpty {
+                Text("No boards yet")
+                    .font(.caption)
+                    .foregroundStyle(Palette.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 10)
             } else {
                 VStack(spacing: 6) {
                     ForEach(workbench.sorted) { entry in
-                        SidebarRow(entry: entry,
+                        SidebarRow(workbench: workbench,
+                                   entry: entry,
                                    isSelected: entry.id == selection) {
                             selection = entry.id
                         }
@@ -118,6 +134,7 @@ struct SidebarView: View {
 
 /// One sidebar row: leading icon, name + captions, trailing badge or status dot.
 struct SidebarRow: View {
+    let workbench: Workbench
     let entry: Workbench.Entry
     let isSelected: Bool
     let onTap: () -> Void
@@ -125,6 +142,18 @@ struct SidebarRow: View {
     private var state: BoardState { entry.session.state }
     private var summary: SidebarSummary { sidebarSummary(state) }
     private var connection: Connection { state.connection }
+
+    /// The plain words for the dot, falling back to a short Live/Connecting… answer.
+    private var dotHelp: String {
+        if let text = Plain.connection(connection, url: entry.ref.apiURL, remote: entry.serverID != nil) {
+            return text
+        }
+        switch connection {
+        case .live: return "Live"
+        case .connecting: return "Connecting…"
+        default: return "Live"
+        }
+    }
 
     var body: some View {
         Button(action: onTap) {
@@ -145,6 +174,9 @@ struct SidebarRow: View {
                     : nil)
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            Button("Hide Board") { workbench.hide(boardID: entry.id) }
+        }
     }
 
     private var middle: some View {
@@ -168,15 +200,19 @@ struct SidebarRow: View {
     }
 
     @ViewBuilder private var nameLine: some View {
-        if entry.name != entry.ref.teamKey {
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                name
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            name
+            if entry.serverID != nil {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Palette.muted)
+                    .help(entry.ref.apiURL)
+            }
+            if entry.name != entry.ref.teamKey {
                 Text(entry.ref.teamKey)
                     .font(.caption.monospaced())
                     .foregroundStyle(Palette.muted)
             }
-        } else {
-            name
         }
     }
 
@@ -201,6 +237,7 @@ struct SidebarRow: View {
                     .fill(statusColor)
                     .frame(width: 7, height: 7)
                     .frame(width: 24, height: 18)
+                    .help(dotHelp)
             }
         }
     }
@@ -212,42 +249,5 @@ struct SidebarRow: View {
         case .offline: return .red
         case .needsLogin: return .orange
         }
-    }
-}
-
-/// Why there are no boards: shown when the refresh finished and nothing is listed.
-struct SidebarEmptyState: View {
-    let workbench: Workbench
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Image(systemName: workbench.lllPath == nil ? "wrench.and.screwdriver" : "server.rack")
-                .font(.system(size: 24))
-                .foregroundStyle(Palette.muted)
-            Text(workbench.lllPath == nil ? "lll not found" : "No boards yet")
-                .font(.headline)
-                .foregroundStyle(Palette.text)
-            if workbench.lllPath == nil {
-                Text("Install lll or put its directory on PATH.")
-                    .font(.caption)
-                    .foregroundStyle(Palette.muted)
-            } else if workbench.servers.isEmpty {
-                Text("Log in with lll login, or start a board with lll new.")
-                    .font(.caption)
-                    .foregroundStyle(Palette.muted)
-            } else {
-                ForEach(workbench.servers.filter { $0.failure != nil }, id: \.url) { server in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(server.url)
-                            .font(.caption2.monospaced())
-                            .foregroundStyle(Palette.muted)
-                        Text(server.failure?.diagnostic?.reason ?? "unreachable")
-                            .font(.caption2)
-                            .foregroundStyle(Palette.muted)
-                    }
-                }
-            }
-        }
-        .padding(16)
     }
 }

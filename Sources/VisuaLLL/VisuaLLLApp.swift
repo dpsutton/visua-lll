@@ -9,15 +9,19 @@ struct VisuaLLLApp: App {
     @State private var workbench = Workbench(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())
     @State private var selection: String?
     @State private var mode: Mode = .board
+    @State private var showingAdd = false
 
     var body: some Scene {
         WindowGroup("visua-lll") {
-            RootView(workbench: workbench, selection: $selection, mode: $mode)
+            RootView(workbench: workbench, selection: $selection, mode: $mode, showingAdd: $showingAdd)
         }
         .defaultSize(width: 1280, height: 800)
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandMenu("Boards") {
+                Button("Add Board…") { showingAdd = true }
+                    .keyboardShortcut("n", modifiers: .command)
+                Divider()
                 Button("Refresh Boards") {
                     Task { await workbench.refresh() }
                 }
@@ -55,6 +59,7 @@ struct RootView: View {
     let workbench: Workbench
     @Binding var selection: String?
     @Binding var mode: Mode
+    @Binding var showingAdd: Bool
 
     @State private var selectedIssueKey: String?
     @State private var detailModel: IssueDetailModel?
@@ -85,7 +90,7 @@ struct RootView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            SidebarView(workbench: workbench, selection: $selection)
+            SidebarView(workbench: workbench, selection: $selection, showingAdd: $showingAdd)
                 .frame(width: 264)
                 .frame(maxHeight: .infinity)
             Palette.line
@@ -109,13 +114,14 @@ struct RootView: View {
             }
         }
         .onChange(of: workbench.totalWaiting, initial: true) { _, total in
-            NSApp.dockTile.badgeLabel = total > 0 ? "\\(total)" : nil
+            NSApp.dockTile.badgeLabel = total > 0 ? "\(total)" : nil
         }
         .onChange(of: selection) { _, _ in
             if skipSelectionReset {
                 skipSelectionReset = false
                 return
             }
+            showingAdd = false
             selectedIssueKey = nil
             detailModel = nil
         }
@@ -135,11 +141,13 @@ struct RootView: View {
 
     @ViewBuilder
     private var detail: some View {
-        if let entry = selectedEntry {
+        if showingAdd || (workbench.hasRefreshed && workbench.sorted.isEmpty) {
+            WelcomeView(workbench: workbench, selection: $selection, showingAdd: $showingAdd)
+        } else if let entry = selectedEntry {
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 12) {
                     DetailHeader(entry: entry, mode: $mode)
-                    ConnectionBanner(state: entry.session.state)
+                    ConnectionBanner(entry: entry)
                     modeContent(entry)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -156,9 +164,6 @@ struct RootView: View {
                         .frame(maxHeight: .infinity)
                 }
             }
-        } else if workbench.hasRefreshed && workbench.entries.isEmpty {
-            ContentUnavailableView("No boards", systemImage: "rectangle.stack",
-                                   description: Text("Log in with lll login, or start a board with lll new."))
         } else {
             ContentUnavailableView("Discovering boards…", systemImage: "rectangle.stack")
         }
@@ -192,11 +197,14 @@ struct RootView: View {
             } else if selection == nil, let first = workbench.sorted.first {
                 selection = first.id
             }
-            Snapshot.run(path: snapshot.path, delay: snapshot.delay, workbench: workbench)
-        } else {
-            if selection == nil, let first = workbench.sorted.first {
-                selection = first.id
+            if snapshot.welcome {
+                showingAdd = true
             }
+            Snapshot.run(path: snapshot.path, delay: snapshot.delay, workbench: workbench)
+            return
+        }
+        if selection == nil, let first = workbench.sorted.first {
+            selection = first.id
         }
     }
 
