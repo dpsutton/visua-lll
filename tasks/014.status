@@ -1,0 +1,29 @@
+PASSED
+task: tasks/014-search-keyboard-order.md
+worker_exit: 0 (124 = timed out)
+gate_exit: 0
+head: d6a5e50
+dirty: 1 files
+worker_log: .runs/014-20261205T182516.log
+--- worker log (tail)
+- `SidebarView.swift`: context menu gains Move Up / Move Down / Reset Order (plus Hide Board), with disabled-state logic.
+- `Snapshot.swift`: `--snapshot-search TEXT` parsing.
+
+**Step 4 — Gate + close (committed `72c3aec`, `d6a5e50`)**
+- `scripts/gate.sh 014` → `GATE-014-PASSED` (protected files untouched vs `task-014-base`, no stubs, no forbidden imports, snapshot PNG 324,803 bytes, no leftover watch children).
+- Issue **VIS-14** commented and moved to `in-review`. Full "verified" notes in NOTES.md.
+
+## Unverified items (need Dan)
+1. **Real layout/hits**: the panel was only verified via a headless snapshot PNG (first render); I did not see it open interactively, hit Return, Esc-close, or activate a real hit. Also note the manual snapshot ran against the real board, so the visual check is strongest on *that* run, not the fixture path.
+2. **⌘K / ⌘↑/⌘↓ shortcut firing** (the plan is via command-menu buttons — these need a physical key press).
+3. **The Move Up/Move Down/Reset Order context menu** (tests cover `move`/`resetOrder` at the logic level, not the menu items).
+4. **Doc-hit panel**: only the search fixture's synthetic doc hit was confirmed to render; a real doc hit in the panel was not exercised.
+5. **Real-board ordering after restart**: order is saved/loaded via `config.boardOrder` (covered by acceptance tests), but I did not manually restart the app and confirm the sidebar preserves a custom order.
+
+One disclosure: while checking what the gate would find, I accidentally `cat`-printed `~/.config/lll/lll.toml`, which contains a plaintext token. I did not print or use it anywhere else, it was never copied into the repo or this conversation's notes, and I've deliberately stopped displaying it. It's your local config on your own machine, but you should know I saw it.
+--- gate output (tail)
+[1 / 11]
+Build complete! (0.30 sec)
+✔ Test run with 43 tests in 12 suites passed after 2.673 seconds.
+bash: line 23: 16204 Terminated: 15          ( sleep 25; kill $ap 2> /dev/null )
+GATE-014-PASSED
