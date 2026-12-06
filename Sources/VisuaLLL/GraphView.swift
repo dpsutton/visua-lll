@@ -5,11 +5,14 @@ import LLLClient
 /// Geometry for the graph: slot size, gaps, padding, and the visible rect of each node kind.
 /// Geometry only — no logic.
 struct GraphGeometry {
-    static let slotWidth: CGFloat = 180
+    // Left-to-right layout: a node's column is its layer, its row is its order within the layer.
+    static let slotWidth: CGFloat = 240
     static let slotHeight: CGFloat = 56
-    static let columnGap: CGFloat = 28
-    static let rowGap: CGFloat = 72
+    static let columnGap: CGFloat = 80
+    static let rowGap: CGFloat = 14
     static let padding: CGFloat = 24
+    /// Extra room on the right so a same-layer edge can bulge past the last column.
+    static let rightPadding: CGFloat = 64
 
     static let closedGhostWidth: CGFloat = 140
     static let closedGhostHeight: CGFloat = 32
@@ -17,8 +20,8 @@ struct GraphGeometry {
 
     /// Top-left origin and size of the slot a node lives in.
     func slot(for node: GraphNode) -> CGRect {
-        let x = Self.padding + CGFloat(node.order) * (Self.slotWidth + Self.columnGap)
-        let y = Self.padding + CGFloat(node.layer) * (Self.slotHeight + Self.rowGap)
+        let x = Self.padding + CGFloat(node.layer) * (Self.slotWidth + Self.columnGap)
+        let y = Self.padding + CGFloat(node.order) * (Self.slotHeight + Self.rowGap)
         return CGRect(x: x, y: y, width: Self.slotWidth, height: Self.slotHeight)
     }
 
@@ -40,27 +43,29 @@ struct GraphGeometry {
         }
     }
 
-    func anchorTop(for node: GraphNode) -> CGPoint {
+    func anchorRight(for node: GraphNode) -> CGPoint {
         let r = visibleRect(for: node)
-        return CGPoint(x: r.midX, y: r.minY)
+        return CGPoint(x: r.maxX, y: r.midY)
     }
 
-    func anchorBottom(for node: GraphNode) -> CGPoint {
+    func anchorLeft(for node: GraphNode) -> CGPoint {
         let r = visibleRect(for: node)
-        return CGPoint(x: r.midX, y: r.maxY)
+        return CGPoint(x: r.minX, y: r.midY)
     }
 
     /// Content size the whole graph occupies.
     func contentSize(for model: GraphModel) -> CGSize {
-        var perLayer: [Int: Int] = [:]
-        for node in model.nodes { perLayer[node.layer, default: 0] += 1 }
-        let columns = perLayer.values.max() ?? 0
+        var perLayerMax: [Int: Int] = [:]
+        for node in model.nodes { perLayerMax[node.layer, default: 0] += 1 }
+        let columns = model.layerCount
+        let rows = perLayerMax.values.max() ?? 0
         let width = Self.padding * 2
             + CGFloat(columns) * Self.slotWidth
             + CGFloat(max(0, columns - 1)) * Self.columnGap
+            + Self.rightPadding
         let height = Self.padding * 2
-            + CGFloat(model.layerCount) * Self.slotHeight
-            + CGFloat(max(0, model.layerCount - 1)) * Self.rowGap
+            + CGFloat(rows) * Self.slotHeight
+            + CGFloat(max(0, rows - 1)) * Self.rowGap
         return CGSize(width: width, height: height)
     }
 }
@@ -146,9 +151,7 @@ struct GraphView: View {
 
     private func drawEdge(_ context: inout GraphicsContext, edge: GraphEdge,
                           from: GraphNode, to: GraphNode) {
-        let fromRect = geometry.visibleRect(for: from)
-        let toRect = geometry.visibleRect(for: to)
-        let fromPoint = CGPoint(x: fromRect.midX, y: fromRect.maxY)
+        let fromPoint = geometry.anchorRight(for: from)
 
         let isParent = edge.kind == .parent
         let color: Color
@@ -165,43 +168,44 @@ struct GraphView: View {
 
         var path = Path()
         var tip: CGPoint
-        var pointingUp = false
+        var pointingLeft = false
         if from.layer == to.layer {
-            // Same-layer edge: a U below both nodes, ending at the bottom-centre of the target.
-            let toPoint = CGPoint(x: toRect.midX, y: toRect.maxY)
+            // Same-layer edge: a U to the right of both nodes, ending at the right edge of the target.
+            let toPoint = geometry.anchorRight(for: to)
             path.move(to: fromPoint)
             path.addCurve(to: toPoint,
-                          control1: CGPoint(x: fromPoint.x, y: fromPoint.y + 40),
-                          control2: CGPoint(x: toPoint.x, y: toPoint.y + 40))
+                          control1: CGPoint(x: fromPoint.x + 40, y: fromPoint.y),
+                          control2: CGPoint(x: toPoint.x + 40, y: toPoint.y))
             tip = toPoint
-            pointingUp = true
+            pointingLeft = true
         } else {
-            let toPoint = CGPoint(x: toRect.midX, y: toRect.minY)
-            let dy = toPoint.y - fromPoint.y
+            // Left-to-right: leave the source's right edge, enter the target's left edge.
+            let toPoint = geometry.anchorLeft(for: to)
+            let dx = toPoint.x - fromPoint.x
             path.move(to: fromPoint)
             path.addCurve(to: toPoint,
-                          control1: CGPoint(x: fromPoint.x, y: fromPoint.y + dy / 2),
-                          control2: CGPoint(x: toPoint.x, y: toPoint.y - dy / 2))
+                          control1: CGPoint(x: fromPoint.x + dx / 2, y: fromPoint.y),
+                          control2: CGPoint(x: toPoint.x - dx / 2, y: toPoint.y))
             tip = toPoint
         }
         context.stroke(path, with: .color(color),
                        style: StrokeStyle(lineWidth: lineWidth, dash: dash))
-        context.fill(arrowhead(tip: tip, pointingUp: pointingUp, size: arrowSize),
+        context.fill(arrowhead(tip: tip, pointingLeft: pointingLeft, size: arrowSize),
                      with: .color(color))
     }
 
-    private func arrowhead(tip: CGPoint, pointingUp: Bool, size: CGFloat) -> Path {
+    private func arrowhead(tip: CGPoint, pointingLeft: Bool, size: CGFloat) -> Path {
         var path = Path()
         let half = size * 0.75
         let height = size * 1.4
-        if pointingUp {
+        if pointingLeft {
             path.move(to: tip)
-            path.addLine(to: CGPoint(x: tip.x - half, y: tip.y + height))
-            path.addLine(to: CGPoint(x: tip.x + half, y: tip.y + height))
+            path.addLine(to: CGPoint(x: tip.x + height, y: tip.y - half))
+            path.addLine(to: CGPoint(x: tip.x + height, y: tip.y + half))
         } else {
             path.move(to: tip)
-            path.addLine(to: CGPoint(x: tip.x - half, y: tip.y - height))
-            path.addLine(to: CGPoint(x: tip.x + half, y: tip.y - height))
+            path.addLine(to: CGPoint(x: tip.x - height, y: tip.y - half))
+            path.addLine(to: CGPoint(x: tip.x - height, y: tip.y + half))
         }
         path.closeSubpath()
         return path

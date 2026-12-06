@@ -353,3 +353,21 @@ Note: the acceptance grep forbids 'blockedBy'/'isOpen' in Sources/VisuaLLL (gate
 ## Task 018 — Questions (pending director)
 
 - scripts/gate.sh 018 fails at the final step: "leftover lll watch children" (pgrep -f 'lll --json-errors watch'). The only matching processes (27065, 27066, started 18:46:02, parent 27027) are the live dist/VisuaLLL.app's watch children for the FIX and VIS teams — that app is Dan's, not my snapshot. My own snapshots exited cleanly. Everything else in the Acceptance block passed (build, 3 test runs with AcceptanceGraph green, protected files unchanged, all greps, snapshot md5 difference). Can the director ask Dan to close the live app and re-run the gate, or accept the leftover-children step as environment-blocked?
+
+## Task 019 — plan
+
+Left-to-right graph (VIS-28): Sources/VisuaLLL/GraphView.swift only. Positions: x = layer (columns left to right), y = order within layer (rows top to bottom, model's existing order/priority, number). Edges run from the right edge of the source to the left edge of the target, curving horizontally. Same-layer parent edges: drawn as a U to the right of both nodes (rotated analogue of task 018's U below both nodes), ending at the target's right edge. Ghosts keep their slot-centred visible rects; headline/legend unchanged; ScrollView kept (both axes). Nothing in LLLCore changes.
+
+Environment claims:
+- Task tag task-019-base exists — verified (`git tag -l`).
+- Snapshot: `.build/debug/VisuaLLL --snapshot .runs/019-graph.png` (no agent-inkling.env for the app).
+
+## Task 019 — verified
+
+- `swift build` — clean (commit pending); `swift test` — 43/43 pass after the change.
+- Snapshot .runs/019-graph.png — 272 KB, exit 0. Verified against the picture: layers are columns (VIS-28 + VIS-22 + ghosts on the left column, the five reachable open issues on the right), headline "4 ready · Finishing VIS-22 frees 2 issues", legend, ready dots, frees capsules, locks, 2pt accent stroke on VIS-22 (bottleneck), faded ghosts, edges leaving right edges of the left column and entering left edges of the right column, arrowheads pointing right. The one same-layer parent edge shape (U to the right) is NOT visible here — the live board has no same-layer blocks/parent edges; it is unverified visually.
+- Snapshot md5 differs from .runs/018-graph.png — verified (cc3edf4f... vs 42ab923a...).
+- Leftover lll watch children after the snapshot: pgrep shows exactly the 2 pre-existing (Dan's live app) watch children — same as before the snapshot; this app left no children (verified with the gate's before/after check).
+- Gate run: pending (scripts/gate.sh 019).
+
+Unverified: the visual look — same-layer U shape, scrolling on a wide board, hover/click, and the outside-right padding colour. I cannot look at the live app; Dan: eyeball .runs/019-graph.png and ⌥⌘4 in the live app, then scroll if the board has many columns.
