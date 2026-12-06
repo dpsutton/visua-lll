@@ -427,3 +427,11 @@ Unsure of: (a) pure helper in LLLCore (`openBlockerKeys`-style) + test vs keepin
 Verify first (real data): `lll issue view VIS-18 --team VIS --json | jq .blocked_by_refs` (VIS-17 is done). Then the Acceptance snapshot, commit, `scripts/gate.sh 023`.
 
 Verified (ran `lll issue view VIS-18 --team VIS --json`, do not source for the app): `.blocked_by` = ["uv5y8mkvl1lou3i"] (VIS-17), `.blocked_by_refs` = [VIS-17, state "done"]. So the fix: open keys = [], finished = ["VIS-17"], missing = 0 — snapshot should show no "blocked by" row.
+
+## Task 023 — session result
+
+Gate: scripts/gate.sh 023 -> GATE-023-PASSED (build clean, 43/43 tests incl. new IssueDetailBlockedByTests, protected files unchanged since task-023-base 22a2d8c, app-target grep clean, snapshot rendered + 312KB PNG).
+
+Done: IssueDetail.openBlockerKeys / finishedBlockerKeys / missingBlockerCount (replaced blockedKeys; a finished blocker is no longer in "blocked by"). IssueDetailPanel: "blocked by" row shows only open blockers + "N not visible" for missing blocker refs (still blocking); finished blockers get a muted "was blocked by" row. Snapshot verified by hand: .runs/023-detail.png shows VIS-18 (only blocker VIS-17, done) with no "blocked by" row and a quiet muted "was blocked by VIS-17".
+
+Unverified beyond the acceptance block: the two-line wrap of the "WAS BLOCKED BY" label in the 84pt meta column (kept the task's label wording; quiet and legible); the muted row interaction/typography under live use; and everything UI beyond the headless snapshot — needs Dan's eyes.
