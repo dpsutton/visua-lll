@@ -1,6 +1,6 @@
 # 027: hooks (executables fed events as JSON)
 
-Status: todo · lll issue VIS-24 · decision D13 · review notes at the bottom
+Status: accepted · lll issue VIS-24 · decision D13 · review notes at the bottom
 
 ## Goal
 A person drops an executable (any language; shell, Python, Lua, a compiled binary) into `~/.config/visua-lll/hooks/`. From then on the app runs it once per board event, raw lll watch events and derived events alike, with one JSON object on stdin. The hook may answer with JSON lines asking the app to notify, play the sound or bounce the Dock; the app performs them through the existing `RuleActions`. Nothing is on until a file exists there. Settings shows the active hooks with their last status. A broken hook is reported, never fatal. Read-only toward lll, as always.
@@ -175,3 +175,5 @@ If a row contradicts the rules, ask @director with the row and what you computed
 
 ## Review notes (director)
 - (none yet)
+
+- 2026-12-05 (orchestrator): accepted after one board-driven correction.
