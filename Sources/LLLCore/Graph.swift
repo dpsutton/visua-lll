@@ -249,10 +249,66 @@ public func graph(_ state: BoardState) -> GraphModel {
     for s in seeds { byLayer[layers[s.id]!, default: []].append(s) }
     let layerCount = byLayer.keys.max().map { $0 + 1 } ?? 0
 
-    var nodes: [GraphNode] = []
+    // Initial order within each layer: today's sort key.
+    var ordered: [Int: [String]] = [:]
     for layer in 0..<layerCount {
         let sorted = (byLayer[layer] ?? []).sorted(by: { sortKeys[$0.id]! < sortKeys[$1.id]! })
-        for (i, seed) in sorted.enumerated() {
+        ordered[layer] = sorted.map(\.id)
+    }
+
+    // Cycle-cut blocks edges are ignored for ordering, as for layering.
+    let keptBlocks = blocksEdges.filter { !cycles.contains($0) }
+
+    func neighbours(of id: String, in layer: Int) -> [String] {
+        var out: [String] = []
+        for e in keptBlocks {
+            if e.to == id && layers[e.from] == layer { out.append(e.from) }
+            else if e.from == id && layers[e.to] == layer { out.append(e.to) }
+        }
+        return out
+    }
+
+    // One barycenter sweep. For every layer in the sweep's direction, each node's barycenter is the
+    // mean order of its neighbours in the reference layer (blocks edges only); a node with no
+    // neighbours there keeps its current position value. Layers are reordered by (barycenter,
+    // previous order) and renumbered 0...n-1.
+    func barycenterSweep(forward: Bool) {
+        let layerRange: [Int] = forward ? (layerCount > 1 ? Array(1..<layerCount) : [])
+                                        : (layerCount > 0 ? Array((0..<layerCount).reversed()) : [])
+        for layer in layerRange {
+            let current = ordered[layer] ?? []
+            if current.isEmpty { continue }
+            let prevOrder: [String: Int] = Dictionary(uniqueKeysWithValues: current.enumerated().map { ($0.element, $0.offset) })
+            let refLayer = forward ? layer - 1 : layer + 1
+            let refOrder: [String: Int] = Dictionary(uniqueKeysWithValues: (ordered[refLayer] ?? []).enumerated().map { ($0.element, $0.offset) })
+            let scored = current.map { id -> (id: String, b: Double, prev: Int) in
+                let b: Double
+                let cur = prevOrder[id] ?? 0
+                let neigh = neighbours(of: id, in: refLayer)
+                if neigh.isEmpty {
+                    b = Double(cur)
+                } else {
+                    b = neigh.map { Double(refOrder[$0] ?? 0) }.reduce(0, +) / Double(neigh.count)
+                }
+                return (id, b, cur)
+            }
+            let sorted = scored.sorted { ($0.b, $0.prev) < ($1.b, $1.prev) }
+            ordered[layer] = sorted.map(\.id)
+        }
+    }
+
+    // 4 sweeps (layer 1 -> max, then max-1 -> 0), twice.
+    for _ in 0..<2 {
+        barycenterSweep(forward: true)
+        barycenterSweep(forward: false)
+    }
+
+    let seedById: [String: NodeSeed] = Dictionary(uniqueKeysWithValues: seeds.map { ($0.id, $0) })
+
+    var nodes: [GraphNode] = []
+    for layer in 0..<layerCount {
+        for (i, id) in (ordered[layer] ?? []).enumerated() {
+            let seed = seedById[id]!
             let issue = state.issues[seed.id]
             let isOpenNode = seed.kind == .open
             let ready = isOpenNode && !isBlocked(issue!, in: state)
